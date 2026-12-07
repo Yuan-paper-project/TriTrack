@@ -1,0 +1,17 @@
+{
+  "_comment": [
+    "Copy to configs/maps.json to register more maps without touching code.",
+    "Entries here override the built-ins in tritrack/config.py.",
+    "ue_path is what client.load_world() is given: for a packaged custom map",
+    "that is the full /Game/<package>/Maps/<map>/<map> path, because a bare name",
+    "is ambiguous whenever two installed maps share a basename.",
+    "xodr may be omitted for stock towns (offline route generation then needs a",
+    "running server instead)."
+  ],
+  "complete_scene_3": {
+    "ue_path": "/Game/complete_scene_3/Maps/complete_scene_3/complete_scene_3",
+    "xodr": "${CARLA_ROOT}/CarlaUE4/Content/complete_scene_3/Maps/complete_scene_3/OpenDrive/complete_scene_3.xodr",
+    "notes": "second digital twin",
+    "meta": {"source": "RoadRunner export"}
+  }
+}

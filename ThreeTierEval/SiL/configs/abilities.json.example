@@ -1,0 +1,12 @@
+{
+  "_comment": [
+    "Copy to configs/abilities.json to slot your own scenario classes into the",
+    "ability table produced by `python -m tritrack.report`.",
+    "Keys are ability names (existing ones are extended, new ones are created),",
+    "values are scenario CLASS names — the same string a route uses in type=\"...\".",
+    "A scenario in no bucket is reported under 'Unassigned'."
+  ],
+  "Emergency_Brake": ["MyPedestrianDash"],
+  "Overtaking": ["MyDoubleParkedVan"],
+  "Digital_Twin_Specific": ["MyNarrowStreetOncoming"]
+}

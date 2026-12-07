@@ -1,0 +1,40 @@
+<?xml version="1.0" ?>
+<!-- converted from leaderboard-1.0 <waypoint> format to leaderboard-2.0
+     <waypoints>/<position> by hand; original kept as generated_route_1.xml.lb1-orig -->
+<routes>
+   <route id="0" town="complete_scene_3">
+      <waypoints>
+         <position x="85.689" y="30.319" z="0.2" />
+         <position x="75.8" y="32.3" z="0.2" />
+         <position x="69.3" y="32" z="0.2" />
+         <position x="64.2" y="32.1" z="0.2" />
+         <position x="57.9" y="32.7" z="0.2" />
+         <position x="49.9" y="32.8" z="0.2" />
+         <position x="45.8" y="32.9" z="0.2" />
+         <position x="39.2" y="33" z="0.2" />
+         <position x="31.7" y="32.7" z="0.2" />
+         <position x="26.8" y="31.2" z="0.2" />
+         <position x="20.8" y="25.6" z="0.2" />
+         <position x="18.7" y="19.7" z="0.2" />
+         <position x="18.1" y="11.4" z="0.2" />
+         <position x="18.5" y="6.6" z="0.2" />
+         <position x="18.2" y="-4.3" z="0.2" />
+         <position x="17.8" y="-10.2" z="0.2" />
+         <position x="17.1" y="-15.2" z="0.2" />
+         <position x="14.5" y="-21.3" z="0.2" />
+         <position x="10.2" y="-24.1" z="0.2" />
+         <position x="3.1" y="-25.8" z="0.2" />
+         <position x="-4" y="-26.5" z="0.2" />
+         <position x="-8.3" y="-24" z="0.2" />
+         <position x="-11.3" y="-20.8" z="0.2" />
+         <position x="-12.6" y="-16" z="0.2" />
+         <position x="-12.8" y="-12.2" z="0.2" />
+         <position x="-12.4" y="-6.9" z="0.2" />
+      </waypoints>
+      <scenarios />
+      <weathers>
+         <weather route_percentage="0" cloudiness="5.0" precipitation="0.0" precipitation_deposits="0.0" wind_intensity="10.0" sun_azimuth_angle="250.0" sun_altitude_angle="70.0" fog_density="2.0" wetness="0.0" />
+         <weather route_percentage="100" cloudiness="5.0" precipitation="0.0" precipitation_deposits="0.0" wind_intensity="10.0" sun_azimuth_angle="250.0" sun_altitude_angle="70.0" fog_density="2.0" wetness="0.0" />
+      </weathers>
+   </route>
+</routes>

@@ -1,0 +1,23 @@
+<?xml version="1.0" ?>
+<!-- converted to leaderboard-2.0 by tools/lb1_to_lb2_routes.py -->
+<routes>
+   <route id="0" town="complete_scene_3">
+      <waypoints>
+         <position x="60.085" y="7.007" z="0.2" />
+         <position x="46.1" y="7.2" z="0.2" />
+         <position x="34.1" y="1.4" z="0.2" />
+         <position x="18.4" y="9.9" z="0.2" />
+         <position x="17.5" y="-8" z="0.2" />
+         <position x="15.6" y="-17.5" z="0.2" />
+         <position x="9.7" y="-24" z="0.2" />
+         <position x="4.5" y="-26.4" z="0.2" />
+         <position x="-10.5" y="-20.9" z="0.2" />
+         <position x="-12.7" y="-10.8" z="0.2" />
+      </waypoints>
+      <scenarios />
+      <weathers>
+         <weather route_percentage="0" cloudiness="5.0" precipitation="0.0" precipitation_deposits="0.0" wind_intensity="10.0" sun_azimuth_angle="250.0" sun_altitude_angle="70.0" fog_density="2.0" wetness="0.0" />
+         <weather route_percentage="100" cloudiness="5.0" precipitation="0.0" precipitation_deposits="0.0" wind_intensity="10.0" sun_azimuth_angle="250.0" sun_altitude_angle="70.0" fog_density="2.0" wetness="0.0" />
+      </weathers>
+   </route>
+</routes>
