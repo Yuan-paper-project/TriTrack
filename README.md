@@ -25,5 +25,17 @@ Three Tier Evaluation with inference optimization of SOTA models for asynchronou
       <td><a href="ThreeTierEval/PhysicalDeployment"><code>ThreeTierEval/PhysicalDeployment</code></a></td>
       <td>Evaluation on a real 1:10 F1TENTH car: all models run on a Jetson AGX&nbsp;Orin (JetPack&nbsp;6.2, ROS&nbsp;2 Humble containers) and follow recorded routes on the real test track, with the car's ROS&nbsp;2 Foxy stack for driving and localisation; route-tracking metrics (path ADE/FDE, completion).</td>
     </tr>
+    <tr>
+      <td><b>Knowledge Distillation</b></td>
+      <td>–</td>
+      <td><a href="knowledge-distillation"><code>knowledge-distillation</code></a></td>
+      <td>Distils the reasoning capabilities of NVIDIA's Alpamayo&nbsp;1.5 (teacher) into Cosmos&nbsp;3 Edge (student) for deployment on an edge device: labelled-cache generation from PhysicalAI-AV, LoRA-based supervised distillation of the chain-of-thought and trajectory tokens, and evaluation.</td>
+    </tr>
+    <tr>
+      <td><b>Inference Optimization</b></td>
+      <td>–</td>
+      <td><a href="inference_optimization"><code>inference_optimization</code></a></td>
+      <td>Reduces the inference latency of five vision-language-action driving models (SimLingo, ORION, MindDrive, ReCogDrive, Alpamayo&nbsp;1.5) on a Jetson AGX&nbsp;Orin, with a self-contained acceleration module, offline Bench2Drive-mini benchmarks, environment setup and Orin reference results per model (1.9× to 15.1× speedup).</td>
+    </tr>
   </tbody>
 </table>

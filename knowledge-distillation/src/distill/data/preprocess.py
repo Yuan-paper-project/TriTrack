@@ -1,0 +1,101 @@
+"""Window extraction from PhysicalAI-AV clips."""
+from __future__ import annotations
+import dataclasses
+import threading
+from typing import Any, Iterator
+
+import numpy as np
+
+_LOCAL = threading.local()
+
+
+def get_interface(cfg):
+    """PhysicalAIAVDatasetInterface for the calling thread, rooted at cfg.paths.dataset_root."""
+    inst = getattr(_LOCAL, "avdi", None)
+    if inst is None:
+        import physical_ai_av
+        inst = physical_ai_av.PhysicalAIAVDatasetInterface(
+            local_dir=cfg.paths.dataset_root,
+            confirm_download_threshold_gb=float("inf"),
+        )
+        _LOCAL.avdi = inst
+    return inst
+
+
+def list_clip_ids(cfg) -> list[str]:
+    """All clip ids in the dataset index (curation filters holdout countries)."""
+    return sorted(get_interface(cfg).clip_index.index.tolist())
+
+
+def clip_metadata(cfg, clip_id: str) -> dict:
+    """Best-effort per-clip metadata dict from data_collection.parquet."""
+    avdi = get_interface(cfg)
+    try:
+        row = avdi.data_collection.loc[clip_id]
+    except KeyError:
+        return {}
+    if hasattr(row, "to_dict"):
+        d = row.to_dict()
+    else:
+        d = row.iloc[0].to_dict()
+    return {str(k).lower(): v for k, v in d.items()}
+
+
+@dataclasses.dataclass
+class Window:
+    clip_id: str
+    t0_us: int
+    data: dict[str, Any]
+    frames_student: dict[str, np.ndarray]
+    gt_future_xyz: np.ndarray
+    gt_future_rot: np.ndarray              # (64, 3, 3)
+
+
+def _resize_batch(frames: np.ndarray, hw: tuple[int, int]) -> np.ndarray:
+    import cv2
+    h, w = hw
+    return np.stack([cv2.resize(f, (w, h), interpolation=cv2.INTER_AREA) for f in frames])
+
+
+def load_window(cfg, clip_id: str, t0_us: int) -> Window:
+    from alpamayo1_5.load_physical_aiavdataset import load_physical_aiavdataset
+    avdi = get_interface(cfg)
+    cameras = [c.lower() for c in cfg.data.raw["cameras"]]
+    camera_features = [getattr(avdi.features.CAMERA, c.upper()) for c in cameras]
+    data = load_physical_aiavdataset(
+        clip_id=clip_id,
+        t0_us=t0_us,
+        avdi=avdi,
+        maybe_stream=True,
+        num_frames=cfg.data.context_frames,
+        camera_features=camera_features,
+    )
+    hw = tuple(cfg.data.raw["student_resolution"])
+    frames_student = {}
+    for i, name in enumerate(cameras):
+        f = data["image_frames"][i].permute(0, 2, 3, 1).numpy()  # (F, H, W, 3) uint8
+        frames_student[name] = _resize_batch(f, hw)
+    return Window(
+        clip_id=clip_id,
+        t0_us=t0_us,
+        data=data,
+        frames_student=frames_student,
+        gt_future_xyz=data["ego_future_xyz"][0, 0].numpy().astype(np.float32),
+        gt_future_rot=data["ego_future_rot"][0, 0].numpy().astype(np.float32),
+    )
+
+
+def window_t0s_us(cfg) -> list[int]:
+    """Window anchors for any clip, in microseconds."""
+    n = cfg.data.windows_per_clip
+    horizon = cfg.eval.horizon_s
+    return [int(round(t0 * 1e6)) for t0 in np.linspace(2.0, 20.0 - horizon - 0.5, n)]
+
+
+def window_t0_us(cfg, window_idx: int) -> int:
+    return window_t0s_us(cfg)[window_idx]
+
+
+def iter_windows(cfg, clip_id: str) -> Iterator[tuple[int, Window]]:
+    for w_idx, t0_us in enumerate(window_t0s_us(cfg)):
+        yield w_idx, load_window(cfg, clip_id, t0_us)

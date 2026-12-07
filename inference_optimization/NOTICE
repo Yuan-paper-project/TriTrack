@@ -1,0 +1,44 @@
+VLA inference acceleration: SimLingo, ORION, MindDrive, ReCogDrive, Alpamayo 1.5
+Copyright 2026 Karmishth Annauth
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+This work builds on the following projects. It does not redistribute their
+code: the model checkouts are supplied by the user and imported at runtime.
+The exceptions are noted below.
+
+  ORION            Apache License 2.0
+                   https://github.com/xiaomi-mlab/Orion
+                   Referenced only. vla_accel/orion/speedups.py applies
+                   post-build transforms to the instantiated model.
+
+  MindDrive        Apache License 2.0
+                   Referenced only, except that the two patches in
+                   vla_accel/minddrive/docker/ contain short context excerpts
+                   of MindDrive's mmcv sources, as unified diffs necessarily do.
+
+  SimLingo         Apache License 2.0
+                   https://github.com/RenzKa/simlingo
+                   Referenced only. vla_accel/simlingo/fast_inference.py is
+                   original work that attaches to SimLingo's DrivingModel.
+
+  ReCogDrive       Apache License 2.0
+                   https://github.com/xiaomi-research/recogdrive
+                   Referenced only. vla_accel/recogdrive/speedups.py wraps the
+                   built ReCogDriveAgent; where it restates a few lines of the
+                   agent's prompt construction and the planner's DDIM step, it
+                   does so to reproduce them exactly. ReCogDrive builds on
+                   NAVSIM (Apache License 2.0) and InternVL (MIT License),
+                   neither of which is redistributed here.
+
+  Alpamayo 1.5     Apache License 2.0 (code), NVIDIA CORPORATION & AFFILIATES
+                   https://huggingface.co/nvidia/Alpamayo-1.5-10B
+                   Referenced only. vla_accel/alpamayo/speedups.py reads the
+                   sub-modules of the loaded Alpamayo1_5 model and recomputes
+                   what its sample_trajectories_from_data_with_vlm_rollout does
+                   for one trajectory sample. The model weights are NVIDIA's,
+                   distributed under their own terms, and not included.
+
+  Bench2Drive      CC BY-NC-ND 4.0
+                   The benches read Bench2Drive clips supplied by the user.
+                   No Bench2Drive data or code is redistributed here.
