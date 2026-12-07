@@ -10,13 +10,10 @@
 # partial chunk continues with --resume.
 #
 # What it does
-#   * Routes 0 and 4 are skipped (documented known-bad: route 0 is an NPC
-#     roundabout deadlock, route 4 wedges the simulator — RUNNING_EVALS.md
-#     "Known bad routes"), and so is route 53, whose ConstructionObstacle_2
-#     blows the evaluator past 8 GB RSS within seconds (reproduced 2026-09-23
-#     and 09-26) and can exhaust host RAM.
-#     The other 97 are split into 4 chunks, one fresh
-#     CARLA server per chunk, because both wedge modes scale with server age.
+#   * All 100 routes, one fresh CARLA server per chunk (both wedge modes scale
+#     with server age). Routes 0 (NPC roundabout deadlock), 4 (simulator wedge)
+#     and 53 (ConstructionObstacle_2 can exhaust host RAM) each get a chunk of
+#     their own, so a failure there does not take its neighbours down with it.
 #   * Each chunk has its own checkpoint results/<RUN_ID>_c<lo>.json. When an
 #     attempt exits before the chunk is complete it is restarted with --resume,
 #     up to MAX_ATTEMPTS, and gives up early after NO_PROGRESS_LIMIT attempts in
@@ -41,7 +38,7 @@ ROUTES="$TRITRACK_ROOT/routes/cs3_bench100.xml"
 # RoadOption command mapping and was stopped, as was recogdrive8b_geo_bench100
 # (geometry rule v1, flickered on S-bends); this id is the heading-10deg run.
 RUN_ID=${RUN_ID:-recogdrive8b_geo2_bench100}
-CHUNKS="1-3,5-25 26-52 54-75 76-99"   # fixed route chunks, one fresh CARLA each
+CHUNKS="0 1-3 4 5-24 25-52 53 54-76 77-99"   # fixed route chunks, one fresh CARLA each
 PORT=${PORT:-2500}
 TM_PORT=${TM_PORT:-8000}
 TIMEOUT=${TIMEOUT:-180}
