@@ -18,11 +18,11 @@ SiL/
 │   ├── routegen.py        route geometry checks used by validate_setup.py
 │   └── report.py          results json -> DS / RC / SR / infraction / ability tables
 ├── baselines/             one agent shim + one launcher per model (see §6)
-├── routes/                cs3_bench100.xml (the 100-route benchmark), cs3_devtest.xml (smoke test)
+├── routes/                cs3_bench100.xml (the 100-route benchmark), cs3_devtest.xml (short dev route)
 ├── maps/                  the patched OpenDRIVE + edge-barrier layout used by every run
 ├── scenarios/             custom scenario class used by cs3_bench100 (motorcycle hazard)
 ├── patches/               bench2drive.patch — applied on top of upstream Bench2Drive
-├── tools/                 setup_bench2drive.sh, validate_setup.py, probe_sim.py,
+├── tools/                 setup_bench2drive.sh, validate_setup.py,
 │                          record_run.py (per-route video), rescore.py
 ├── configs/               map registry / optional ability-map override
 ├── environment*.yml       conda envs (evaluator + per-model)
@@ -87,7 +87,7 @@ python -c "import carla, py_trees, shapely, xmlschema, ephem, tabulate, dictor"
 
 If packages in `~/.local` shadow the env, export `PYTHONNOUSERSITE=1`.
 
-## 5. Configure and smoke-test
+## 5. Configure
 
 ```bash
 cp tritrack.env.example tritrack.env
@@ -99,8 +99,6 @@ $EDITOR tritrack.env
 #   + the keys of whichever model(s) you run (§6)
 
 python tools/validate_setup.py     # offline preflight: must end with "all checks passed"
-python tools/probe_sim.py --routes routes/cs3_devtest.xml --drive   # optional live check
-./run_eval.sh --smoke              # CARLA autopilot on routes/cs3_devtest.xml
 ```
 
 **Do not start CARLA yourself.** The evaluator launches and kills its own
@@ -117,7 +115,6 @@ upstream repo, download the weights, build its env, and put the paths in
 
 | Model | Upstream code | Weights | Env | `tritrack.env` keys |
 |---|---|---|---|---|
-| **Autopilot** (reference) | — | — | `zhiyuan_b2d` | — |
 | **SimLingo** | `github.com/RenzKa/simlingo` | HF `RenzKa/simlingo` → `…/checkpoints/epoch=013.ckpt/pytorch_model.pt` | `conda env create -f environment-simlingo.yml` | `SIMLINGO_ROOT`, `SIMLINGO_CKPT`, `SIMLINGO_PYTHON` |
 | **ORION** | `github.com/xiaomi-mlab/Orion` (build its mmcv fork) | `hf download poleyzdk/Orion --local-dir $ORION_ROOT/ckpts` (52.6 GB, needs both `Orion.pth` and `pretrain_qformer/`) | `conda env create -f environment-orion.yml` | `ORION_ROOT`, `ORION_CKPT`, `ORION_PYTHON` (`ORION_PRECISION=fp16` default) |
 | **MindDrive** | `github.com/xiaomi-mlab/MindDrive` | `hf download poleyzdk/Minddrive` (`minddrive_3b_rltrain.pth`) | clone of the ORION env + `pip install transformers==4.45.2 lyft_dataset_sdk stable_baselines3 gym h5py` | `MINDDRIVE_ROOT`, `MINDDRIVE_CKPT`, `MINDDRIVE_PYTHON` |
@@ -136,10 +133,6 @@ All launchers forward flags to `run_eval.sh`. With no `--routes`, they run the
 dev-test route.
 
 ```bash
-# Autopilot (pipeline check; ~2x realtime)
-./run_eval.sh --agent baselines/npc_agent.py --routes routes/cs3_bench100.xml \
-              --routes-subset 1 --run-id autopilot_r1 --timeout 180
-
 baselines/run_simlingo.sh   --routes routes/cs3_bench100.xml --routes-subset 1 --run-id simlingo_r1   --timeout 180
 baselines/run_orion.sh      --routes routes/cs3_bench100.xml --routes-subset 1 --run-id orion_r1      --timeout 180
 baselines/run_minddrive.sh  --routes routes/cs3_bench100.xml --routes-subset 1 --run-id minddrive_r1  --timeout 180

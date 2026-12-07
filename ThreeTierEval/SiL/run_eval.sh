@@ -2,8 +2,7 @@
 # TriTrack — evaluate a driving agent on the digital-twin map.
 #
 #   ./run_eval.sh --agent /path/to/my_vla_agent.py
-#   ./run_eval.sh --agent ... --routes routes/tritrack_routes.xml --routes-subset 0-2
-#   ./run_eval.sh --smoke                     # dummy agent, one short route
+#   ./run_eval.sh --agent ... --routes routes/cs3_bench100.xml --routes-subset 0-2
 #
 # Every flag is forwarded to tritrack.run_evaluation, which forwards anything it
 # does not recognise to the Bench2Drive leaderboard evaluator.
@@ -129,20 +128,7 @@ export PYTHONPATH=${TRITRACK_ROOT}:${LEADERBOARD_ROOT}:${SCENARIO_RUNNER_ROOT}:$
 #   TRITRACK_CARLA_ARGS="-opengl" ./run_eval.sh ...
 export TRITRACK_CARLA_ARGS=${TRITRACK_CARLA_ARGS:-}
 
-# ---------- smoke test shortcut ----------
 ARGS=("$@")
-if [[ "${1:-}" == "--smoke" ]]; then
-    # npc_agent drives with CARLA's own BasicAgent, so a smoke run also proves
-    # the generated route is drivable in the real map, not just in the .xodr.
-    shift
-    # cs3_devtest, not tritrack_devtest: the latter is a complete_scene_2 route,
-    # and a smoke test that loads the superseded map proves nothing about the
-    # map you actually evaluate on.
-    ARGS=(--agent "${LEADERBOARD_ROOT}/leaderboard/autoagents/npc_agent.py"
-          --routes "${TRITRACK_ROOT}/routes/cs3_devtest.xml"
-          --run-id smoke "$@")     # any further flags still apply
-    echo "[tritrack] smoke test: npc agent (autopilot) on routes/cs3_devtest.xml"
-fi
 
 mkdir -p "${TRITRACK_ROOT}/results"
 

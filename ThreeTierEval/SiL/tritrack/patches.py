@@ -615,7 +615,7 @@ def patch_traffic_light_cycle() -> None:
     (``route_scenario.py:432``, ``ActorBlockedTest(min_speed=0.1, max_time=60)``),
     so one red is survivable but a queue that needs a second cycle -- 47 + 10 +
     47 = 104 s stationary -- is a guaranteed "Agent got blocked".  That is the
-    shape of the autopilot baseline: 30/100 routes blocked, 14 of 16 blocked
+    shape of the reference runs: 30/100 routes blocked, 14 of 16 blocked
     events inside a junction, yet only 10 red-light infractions.
 
     ``fast`` (5 s green, 2 s yellow) takes the worst case from ~47 s to ~21 s and

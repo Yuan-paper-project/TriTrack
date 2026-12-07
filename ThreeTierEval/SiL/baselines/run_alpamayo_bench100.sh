@@ -15,7 +15,7 @@
 #     roundabout deadlock, route 4 wedges the simulator — RUNNING_EVALS.md
 #     "Known bad routes"), and so is route 53, whose ConstructionObstacle_2
 #     blows the evaluator past 8 GB RSS within seconds (reproduced 2026-09-23
-#     and 09-26 under the autopilot) and can exhaust host RAM.
+#     and 09-26) and can exhaust host RAM.
 #     The other 97 are split into 4 chunks, one fresh
 #     CARLA server per chunk, because both wedge modes scale with server age.
 #   * Each chunk has its own checkpoint results/<RUN_ID>_c<lo>.json. When an

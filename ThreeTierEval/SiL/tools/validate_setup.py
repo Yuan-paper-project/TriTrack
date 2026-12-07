@@ -137,8 +137,7 @@ def check_map(map_spec):
     if summary["recommended_spawn_points"] == 0:
         report(OK, "0 recommended spawn points offline (expected)",
                "An offline carla.Map built from .xodr does not generate them; the\n"
-               "           live server does (54 on this map). Check with "
-               "tools/probe_sim.py.")
+               "           live server does (54 on this map).")
     else:
         report(OK, f"{summary['recommended_spawn_points']} recommended spawn points")
     return cmap
