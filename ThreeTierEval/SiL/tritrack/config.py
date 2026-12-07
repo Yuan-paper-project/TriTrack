@@ -141,10 +141,9 @@ class MapSpec:
         route XML and what shows up in ``results.json``.
     ue_path:
         Full Unreal package path, e.g.
-        ``/Game/complete_scene_2/Maps/complete_scene_2/complete_scene_2``.
+        ``/Game/<map>/Maps/<map>/<map>``.
         Custom maps imported as a package MUST be loaded by full path: a bare
-        name is ambiguous whenever more than one installed map ends with it
-        (which is the case here, see complete_scene_2_MAP_NOTES.md §5).
+        name is ambiguous whenever more than one installed map ends with it.
     xodr:
         Path to the cooked OpenDRIVE file.  Used for *offline* route generation
         and validation — no running simulator required.
@@ -178,12 +177,7 @@ def _default_xodr(package: str, map_name: str) -> Path:
 
 #: The digital twin under evaluation.  Add further entries here (or via
 #: configs/maps.json) if you build more twins.
-#:
-#: complete_scene_3 supersedes complete_scene_2: 116 of the 125 routes in
-#: routes/ target it, and every scenario placement and the traffic-light patch
-#: key off its road ids.  While the default was still complete_scene_2 the
-#: preflight failed every one of those routes with "town='complete_scene_3' but
-#: validating against 'complete_scene_2'".
+#: ``complete_scene_3`` is the digital twin's map name inside the CARLA package.
 DEFAULT_MAP = "complete_scene_3"
 
 MAPS: dict[str, MapSpec] = {
@@ -193,17 +187,7 @@ MAPS: dict[str, MapSpec] = {
         name="complete_scene_3",
         ue_path="/Game/complete_scene_3/Maps/complete_scene_3/complete_scene_3",
         xodr=_default_xodr("complete_scene_3", "complete_scene_3"),
-        notes=("RoadRunner digital twin. Re-export of the complete_scene_2 "
-               "scene with the traffic-light pole asset restored (2026-08-17); "
-               "same road network, junction/object ids shifted by 2."),
-    ),
-    # Superseded, kept because 9 routes in routes/ still reference it.
-    "complete_scene_2": MapSpec(
-        name="complete_scene_2",
-        ue_path="/Game/complete_scene_2/Maps/complete_scene_2/complete_scene_2",
-        xodr=_default_xodr("complete_scene_2", "complete_scene_2"),
-        notes=("RoadRunner digital twin. Two maps named complete_scene_2 are "
-               "installed; always load via the full /Game path."),
+        notes="Digital twin of the test site (RoadRunner export).",
     ),
 }
 

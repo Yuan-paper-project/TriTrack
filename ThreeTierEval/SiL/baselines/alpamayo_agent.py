@@ -341,7 +341,7 @@ class AlpamayoTriTrackAgent(autonomous_agent.AutonomousAgent):
 
     # ------------------------------------------------------------------ #
     def _init(self):
-        # complete_scene_3's geoReference is +lat_0=0 +lon_0=0, so CARLA's GNSS
+        # the digital twin's geoReference is +lat_0=0 +lon_0=0, so CARLA's GNSS
         # is a plain Mercator projection about (0, 0). Any residual constant
         # offset is fitted from the plan's own world coordinates and checked.
         dense = getattr(self, "_plan_gps_HACK", None) or self._global_plan

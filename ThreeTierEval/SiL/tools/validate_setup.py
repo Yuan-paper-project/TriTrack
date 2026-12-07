@@ -67,7 +67,7 @@ def check_install(map_spec) -> None:
            f"OpenDRIVE: {map_spec.xodr}")
 
     # Ambiguity trap: a second map with the same basename makes a bare
-    # load_world() non-deterministic (see complete_scene_2_MAP_NOTES.md §5).
+    # load_world() non-deterministic.
     content = config.CARLA_ROOT / "CarlaUE4" / "Content"
     duplicates = [p for p in content.rglob(f"{map_spec.name}.umap")]
     if len(duplicates) > 1:

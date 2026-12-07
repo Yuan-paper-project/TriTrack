@@ -19,7 +19,7 @@
 #
 # The difference from run_closed_loop.sh is the leaderboard side: this runs
 # TriTrack's run_eval.sh, so tritrack/patches.py applies and the run is scored
-# on complete_scene_3 instead of the stock Bench2Drive towns. The bundle's own
+# on the digital twin instead of the stock Bench2Drive towns. The bundle's own
 # code/run_evaluator.py is not used -- patch_server_args already appends
 # TRITRACK_CARLA_ARGS to the CarlaUE4.sh command line.
 #

@@ -120,7 +120,7 @@ if os.environ.get("SIMLINGO_DEBUG_VIZ", "0") == "1":
 #:
 #:     brake = ((desired_speed < self.config.brake_speed) or ...)
 #:
-#: Upstream sets 0.4 m/s, and on ``complete_scene_3`` that threshold is most of
+#: Upstream sets 0.4 m/s, and on the digital twin that threshold is most of
 #: why the ego crawls. Whenever the policy predicts a speed under 0.4 m/s —
 #: creeping into a junction, easing past an obstacle — the controller does not
 #: creep, it stops dead, and the route then burns game time until the 200 s tick

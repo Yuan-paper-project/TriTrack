@@ -36,19 +36,19 @@ setup hard to re-base onto upstream), TriTrack patches them at import time:
    end, with no bound on the walk.  On a road shorter than one step the very
    first hop lands *past* the end, every subsequent hop moves further away, and
    the walk never terminates -- it wanders the whole network appending
-   waypoints until the process is OOM-killed.  ``complete_scene_3`` has a
+   waypoints until the process is OOM-killed.  The digital twin has a
    0.53 m road (19) that does exactly this at the leaderboard's 1.0 m
    resolution.  -> stop the walk when it starts diverging from the segment end,
    and keep only the part that was still approaching it.
 
 8. ``BackgroundBehavior`` feeds every junction from sources 40 m upstream, 6
-   vehicles each.  That is Town12/Town13 spacing; ``complete_scene_3`` has 6
+   vehicles each.  That is Town12/Town13 spacing; the digital twin has 6
    junctions a median 26 m apart, so the sources overlap and the NPCs deadlock
    in the junctions the ego then has to cross.  -> density scaling, **on by
    default at the ``low`` preset** (one vehicle in front of the ego instead of
    upstream's two); ``$TRITRACK_TRAFFIC=stock`` restores upstream density.
 
-9. ``complete_scene_3`` exports empty ``<controller>`` elements, so CARLA puts
+9. The digital twin exports empty ``<controller>`` elements, so CARLA puts
    all 8 of junction 60's lights in one group and serves its four approaches one
    at a time -- a measured 47-48 s red against the leaderboard's 60 s
    blocked-timer.  -> optional shorter cycle, **off unless
@@ -61,7 +61,7 @@ setup hard to re-base onto upstream), TriTrack patches them at import time:
    ``60:1``** (junction 60, one NPC at a time); ``$TRITRACK_JUNCTION_GATE=off``
    disables it.
 
-11. ``complete_scene_3``'s ground ends in a void along several road-height
+11. The digital twin's ground ends in a void along several road-height
    edges, and an agent that leaves the road there falls out of the world.
    -> spawn a precomputed line of bushes along those edges after every world
    load, **on by default** (``$TRITRACK_EDGE_BARRIERS=off`` disables it).
@@ -247,8 +247,7 @@ def patch_server_args() -> None:
 
     The evaluator builds its ``CarlaUE4.sh`` command inline, with no way to pass
     renderer flags.  This box needs them: the server segfaults mid-route under
-    camera load (UE4.26 + RTX 5080 driver — see complete_scene_2_MAP_NOTES.md
-    §5), and ``-quality-level=Low -RenderOffScreen`` is the documented
+    camera load (UE4.26 + RTX 5080 driver), and ``-quality-level=Low -RenderOffScreen`` is the documented
     mitigation.  Popen is wrapped rather than the whole 50-line method so this
     stays a one-line behavioural change.
     """
@@ -362,7 +361,7 @@ def patch_route_planner() -> None:
     closest approach, and once the walk is more than *slack* metres worse than
     that, give up and discard everything after the closest point.  *slack* has
     to clear the genuine non-monotonicity of curved segments (the worst on
-    ``complete_scene_3`` rises 1.92 m above its running minimum before coming
+    the digital twin rises 1.92 m above its running minimum before coming
     back), which ``max(4.0, 4 * resolution)`` does with room to spare, while
     still catching a runaway on its third step.
     """
@@ -438,7 +437,7 @@ def patch_parked_vehicles() -> None:
         for response in CarlaDataProvider.get_client().apply_batch_sync(new_parked_vehicles):
 
     which it calls unconditionally -- even when the batch is empty.  On
-    ``complete_scene_3`` it is *always* empty: the slot list comes from
+    the digital twin it is *always* empty: the slot list comes from
     ``getattr(parked_vehicles, map_name, [])`` and
     ``leaderboard/utils/parked_vehicles.py`` only carries data for ``Town12``
     and ``Town13``, so this map gets zero slots.
@@ -519,7 +518,7 @@ def patch_traffic_density() -> None:
     ``_junction_sources_max_actors`` = 6 vehicles alive per source and creates
     ``_junction_source_perc`` = 80 % of them.  Those numbers are calibrated for
     Town12/Town13, where junctions stand hundreds of metres apart.
-    ``complete_scene_3`` has **6 junctions with a nearest-neighbour spacing of
+    The digital twin has **6 junctions with a nearest-neighbour spacing of
     20 m (median 26, max 29)**, so a source 40 m upstream of one junction sits
     past its neighbour: the sources overlap and every junction is fed by the
     others'.  Measured on 47 routes of ``cs3_bench100``, 14 of 16
@@ -602,7 +601,7 @@ def patch_traffic_light_cycle() -> None:
     Off unless ``$TRITRACK_LIGHT_CYCLE`` names a preset or
     ``$TRITRACK_LIGHT_GREEN`` / ``_YELLOW`` / ``_RED`` are set.
 
-    ``complete_scene_3`` exports **four empty ``<controller>`` elements** -- no
+    The digital twin exports **four empty ``<controller>`` elements** -- no
     ``<control>`` members at all, in the Aug-25 export, in ``complete_scene_4``
     and in the cooked package alike.  A controller is what tells CARLA which
     lights share a phase, so with none, all 8 lights of junction 60 land in one
@@ -688,7 +687,7 @@ def patch_traffic_light_cycle() -> None:
 def patch_edge_barriers() -> None:
     """Line the map's open edges with bushes so an agent cannot drive into the void.
 
-    ``complete_scene_3``'s ground stops short along several road-height edges
+    The digital twin's ground stops short along several road-height edges
     (east edge x~97, north edge of the eastern block, the northern arm at
     x~23), and an agent that leaves the road there falls out of the world --
     MindDrive and ORION both did, logging route_dev at z of -3000 m and below --
@@ -1037,7 +1036,7 @@ def patch_emergency_vehicle_speed() -> None:
     constructor (no route-XML parameter exists), and
     ``AdaptiveConstantVelocityAgentBehavior`` turns that into a target of
     ``ego speed + 90 km/h`` driven with ``set_target_velocity`` -- a highway
-    number.  On ``complete_scene_3`` the longest straight is 28 m, so the EV
+    number.  On the digital twin the longest straight is 28 m, so the EV
     hits the first bend at ~120 km/h, cannot steer it and parks in the edge
     bushes (probed 2026-09-23 on ``cs3_bench100`` route 17: ambulance spawned
     at (75, 35), stuck at (90, 35) 8 s later, never near the ego).

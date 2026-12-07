@@ -9,7 +9,7 @@ WHY. `RunningRedLightTest` debounces with a SINGLE slot:
     if self._last_red_light_id and self._last_red_light_id == traffic_light.id:
         continue
 
-so one crossing is meant to score once. complete_scene_3 has junctions with
+so one crossing is meant to score once. The digital twin has junctions with
 SEVERAL traffic-light actors at the SAME position, and the loop visits each in
 turn, so the slot never holds its value and the event re-fires every tick the
 car straddles the stop line. Measured 2026-10-31 on a2e_run7_bench100_ct:

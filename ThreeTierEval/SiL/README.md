@@ -1,7 +1,7 @@
 # ThreeTierEval / SiL — closed-loop VLA evaluation in CARLA
 
 Software-in-the-Loop tier of TriTrack. It evaluates end-to-end driving models
-(VLAs) closed-loop in **CARLA 0.9.15** on **`complete_scene_3`**, a digital twin
+(VLAs) closed-loop in **CARLA 0.9.15** on a **digital twin**
 of a real test site. It runs on the **Bench2Drive** leaderboard, so Driving Score / Route
 Completion / Success Rate keep their published definitions.
 
@@ -44,7 +44,7 @@ switches to that model's Python env and forwards every other flag to
 
 ## 2. The CARLA + map package (shared separately)
 
-CARLA 0.9.15 and the cooked `complete_scene_3` map are distributed **together as
+CARLA 0.9.15 and the cooked digital-twin map are distributed **together as
 one archive**: `carla_0.9.15.tar.zst`, ~27 GB extracted. Always use the
 **whole** package. The map binds to CARLA's base materials, so copying only
 `Content/complete_scene_3/` into another CARLA build gives untextured roads.
@@ -162,7 +162,7 @@ python -m tritrack.report results/<run-id>*.json --markdown results/<run-id>.md 
 python tools/rescore.py results/<run-id>*.json   # red-light-corrected scores (raw and corrected both printed)
 ```
 
-`complete_scene_3` has several traffic-light actors at the same position, so
+The digital twin has several traffic-light actors at the same position, so
 the stock `RunningRedLightTest` counts one red-light crossing many times.
 `tools/rescore.py` collapses the events per light position and re-applies only
 that penalty term. Report both the raw and the corrected numbers.

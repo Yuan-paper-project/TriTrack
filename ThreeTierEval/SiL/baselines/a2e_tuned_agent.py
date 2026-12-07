@@ -268,7 +268,7 @@ class _PrimedTracker:
 #
 # Bench2DriveZoo's PID steers at whichever of its 6 waypoints (0.5 s apart, so
 # 2.5 m apart at 5 m/s) has a norm nearest a FIXED aim_dist of 3.5 m. Two costs
-# on a map with cs3's tight curves: the aim distance does not grow with speed,
+# on the digital twin's tight curves: the aim distance does not grow with speed,
 # and the aim point is quantised to a coarse grid even though the model's plan
 # is 64 points on a 0.1 s grid.
 #

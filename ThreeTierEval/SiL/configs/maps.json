@@ -2,7 +2,7 @@
   "complete_scene_3": {
     "ue_path": "/Game/complete_scene_3/Maps/complete_scene_3/complete_scene_3",
     "xodr": "${CARLA_ROOT}/CarlaUE4/Content/complete_scene_3/Maps/complete_scene_3/OpenDrive/complete_scene_3.xodr",
-    "notes": "Re-export of the complete_scene_2 RoadRunner scene with the traffic-light pole asset restored (2026-08-17). Same road network, junction/object ids shifted by 2.",
-    "meta": {"source": "RoadRunner export 2026-08-17", "supersedes": "complete_scene_2"}
+    "notes": "Digital twin of the test site (RoadRunner export).",
+    "meta": {"source": "RoadRunner export 2026-08-17"}
   }
 }
