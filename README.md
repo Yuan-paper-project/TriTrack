@@ -22,8 +22,8 @@ Three Tier Evaluation with inference optimization of SOTA models for asynchronou
     </tr>
     <tr>
       <td>Physical Deployment</td>
-      <td><i>coming soon</i></td>
-      <td>Evaluation on the physical vehicle.</td>
+      <td><a href="ThreeTierEval/PhysicalDeployment"><code>ThreeTierEval/PhysicalDeployment</code></a></td>
+      <td>Evaluation on a real 1:10 F1TENTH car: SimLingo, ORION and MindDrive run on a Jetson AGX&nbsp;Orin (JetPack&nbsp;6.2, ROS&nbsp;2 Humble containers) and follow recorded routes on the real test track, with the car's ROS&nbsp;2 Foxy stack for driving and localisation; route-tracking metrics (path ADE/FDE, completion).</td>
     </tr>
   </tbody>
 </table>
