@@ -3,8 +3,7 @@
 Runs in the Alpamayo interpreter (python 3.12 / torch 2.8 / transformers 4.57.1,
 ``ALPAMAYO_PYTHON``). The CARLA client only ships a py3.7 wheel for 0.9.15 and
 the leaderboard runs in the py3.10 ``zhiyuan_b2d`` env, so the model cannot live
-in the evaluator process. The agent starts this script as a child (so it sits in
-the same mem_guard cgroup) and talks to it over an AF_UNIX
+in the evaluator process. The agent starts this script as a child and talks to it over an AF_UNIX
 ``multiprocessing.connection``. Messages carry only builtin types (bytes, str,
 float, nested lists): numpy 2.x pickles do not load under numpy 1.26.
 

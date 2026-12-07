@@ -17,16 +17,11 @@
 #   * --agent-config is "<config>+<checkpoint>", which is how ORION's agent
 #     expects to be told both (it splits on '+');
 #   * SAVE_PATH and IS_BENCH2DRIVE are exported, and both are load-bearing
-#     rather than cosmetic — see below;
-#   * the whole run is wrapped in tools/mem_guard.sh.
+#     rather than cosmetic — see below.
 #
-# Why the memory guard is not optional here. Loading ORION means a 38 GB
-# checkpoint read to host RAM on top of a model whose weights are already
-# resident — a peak in the tens of GB before anything drives. An unbounded
-# build on this box hard-froze it once already (2026-09-18; see
-# tools/mem_guard.sh for the post-mortem), and a frozen workstation takes out
-# every other user's run too. The cap makes an over-allocation kill *this* run
-# instead. Raise it with ORION_MEM_MAX if a run is killed at 137.
+# Host RAM: loading ORION reads a 38 GB checkpoint on top of resident weights,
+# a peak in the tens of GB before anything drives. Make sure the machine has
+# the headroom.
 
 set -euo pipefail
 
@@ -130,16 +125,13 @@ export SAVE_PATH=${SAVE_PATH:-${ORION_ROOT}/eval_results/tritrack/viz}
 export ORION_PRECISION=${ORION_PRECISION:-fp16}
 
 # See the header. 96G leaves ~29 GB of this box's 125 GB for everything else.
-ORION_MEM_MAX=${ORION_MEM_MAX:-96G}
 
 # Only supply --routes when the caller did not; passing it twice works (argparse
 # keeps the last) but reads as a bug in the process list.
 ROUTES_ARG=(--routes "${ROUTES}")
 [[ $caller_set_routes -eq 1 ]] && ROUTES_ARG=()
 
-exec "${TRITRACK_ROOT}/tools/mem_guard.sh" \
-    --mem "${ORION_MEM_MAX}" --name orion-eval -- \
-    "${TRITRACK_ROOT}/run_eval.sh" \
+exec "${TRITRACK_ROOT}/run_eval.sh" \
     --agent "${HERE}/orion_agent.py" \
     --agent-config "${ORION_CONFIG}+${ORION_CKPT}" \
     "${ROUTES_ARG[@]}" \

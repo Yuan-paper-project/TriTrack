@@ -15,7 +15,7 @@
 #     roundabout deadlock, route 4 wedges the simulator — RUNNING_EVALS.md
 #     "Known bad routes"), and so is route 53, whose ConstructionObstacle_2
 #     blows the evaluator past 8 GB RSS within seconds (reproduced 2026-09-23
-#     and 09-26 under the autopilot) and would trip this run's mem_guard cap.
+#     and 09-26 under the autopilot) and can exhaust host RAM.
 #     The other 97 are split into 4 chunks, one fresh
 #     CARLA server per chunk, because both wedge modes scale with server age.
 #   * Each chunk has its own checkpoint results/<RUN_ID>_c<lo>.json. When an
@@ -23,7 +23,7 @@
 #     up to MAX_ATTEMPTS, and gives up early after NO_PROGRESS_LIMIT attempts in
 #     a row that finish no new route.
 #   * Wedge killer: if the attempt's log is silent for STALL_MIN minutes, the
-#     whole mem_guard scope and the CARLA server on this run's port are killed
+#     attempt's process group and the CARLA server on this run's port are killed
 #     and the attempt counts as failed (then resumed). The evaluator's own
 #     --timeout watchdog catches most dead servers; this is the backstop for
 #     the "busy but answering nothing" wedge that never trips it.
@@ -68,11 +68,11 @@ PY
 
 kill_run() {
     local pid=$1
-    systemctl --user stop "alpamayo-eval-${pid}.scope" > /dev/null 2>&1 || kill -TERM "$pid" 2> /dev/null
-    # A killed scope is left "failed", which turns the user manager "degraded".
-    # mem_guard copes with that now, but don't let failed units pile up.
-    systemctl --user reset-failed "alpamayo-eval-${pid}.scope" > /dev/null 2>&1 || true
+    # The attempt runs in its own process group (setsid), so this takes the
+    # evaluator, the agent and any model child with it.
+    kill -TERM -- "-$pid" 2> /dev/null || kill -TERM "$pid" 2> /dev/null
     sleep 5
+    kill -KILL -- "-$pid" 2> /dev/null || true
     # Only the server on THIS run's port: other users' CARLA instances share the box.
     pkill -f "CarlaUE4-Linux-Shipping.*carla-rpc-port=${PORT}( |$)" 2> /dev/null || true
     sleep 5
@@ -96,7 +96,7 @@ for subset in $CHUNKS; do
         alog="$RESULTS/${cid}.a${attempt}.log"
         log "$cid attempt $attempt subset=$subset progress=$done_before/$total ${resume[*]:-} -> $alog"
 
-        "$HERE/run_alpamayo.sh" \
+        setsid "$HERE/run_alpamayo.sh" \
             --routes "$ROUTES" --routes-subset "$subset" --run-id "$cid" \
             --port "$PORT" --traffic-manager-port "$TM_PORT" --timeout "$TIMEOUT" \
             "${resume[@]}" > "$alog" 2>&1 &

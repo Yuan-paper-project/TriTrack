@@ -10,9 +10,7 @@
 #   * the leaderboard runs in TRITRACK_PYTHON (zhiyuan_b2d, py3.10, has carla);
 #     the model runs in a child server under ALPAMAYO_PYTHON (py3.12, torch 2.8);
 #   * the server is started BEFORE CARLA (TRITRACK_PRELOAD_AGENT=1) so the
-#     weights claim their VRAM first, and lives for the whole run;
-#   * the run is wrapped in tools/mem_guard.sh (ALPAMAYO_MEM_MAX) -- the server
-#     is a child of the evaluator, so the cap covers it and CARLA.
+#     weights claim their VRAM first, and lives for the whole run.
 
 set -euo pipefail
 
@@ -56,18 +54,15 @@ export ALPAMAYO_INFER_EVERY=${ALPAMAYO_INFER_EVERY:-2}
 
 # Host RAM: the bf16 checkpoint is read into host memory before it moves to the
 # GPU (~21 GiB), plus ~8.6 GiB of pinned swap copies, plus CARLA and the evaluator.
-ALPAMAYO_MEM_MAX=${ALPAMAYO_MEM_MAX:-64G}
 
 ROUTES_ARG=(--routes "${ROUTES}")
 [[ $caller_set_routes -eq 1 ]] && ROUTES_ARG=()
 
-echo "[tritrack] Alpamayo 1.5 bf16 cameras=${ALPAMAYO_CAMERAS:-front} infer_every=${ALPAMAYO_INFER_EVERY} nav=${ALPAMAYO_NAV:-1} mem_max=${ALPAMAYO_MEM_MAX}"
+echo "[tritrack] Alpamayo 1.5 bf16 cameras=${ALPAMAYO_CAMERAS:-front} infer_every=${ALPAMAYO_INFER_EVERY} nav=${ALPAMAYO_NAV:-1}"
 echo "[tritrack]   code   : ${ALPAMAYO_ROOT}"
 echo "[tritrack]   weights: ${ALPAMAYO_CKPT}"
 
-exec "${TRITRACK_ROOT}/tools/mem_guard.sh" \
-    --mem "${ALPAMAYO_MEM_MAX}" --name alpamayo-eval -- \
-    "${TRITRACK_ROOT}/run_eval.sh" \
+exec "${TRITRACK_ROOT}/run_eval.sh" \
     --agent "${HERE}/alpamayo_agent.py" \
     --agent-config "${ALPAMAYO_CKPT}" \
     "${ROUTES_ARG[@]}" \

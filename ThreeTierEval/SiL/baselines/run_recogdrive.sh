@@ -13,8 +13,7 @@
 #   * checkpoints: owl10/ReCogDrive-VLM-8B + owl10/ReCogDrive-8B-RL, i.e. the
 #     NAVSIM-trained release -- upstream's Bench2Drive-finetuned model is not
 #     public, so this is a zero-shot sim transfer, not a reproduction of the
-#     paper's 71.36 DS;
-#   * the run is wrapped in tools/mem_guard.sh (RECOGDRIVE_MEM_MAX).
+#     paper's 71.36 DS.
 
 set -euo pipefail
 
@@ -41,7 +40,7 @@ RECOGDRIVE_CKPT=${RECOGDRIVE_CKPT:-${RECOGDRIVE_ROOT}/ckpts/ReCogDrive-8B-RL/ReC
 for f in "$RECOGDRIVE_VLM/config.json" "$RECOGDRIVE_CKPT"; do
     if [[ ! -f "$f" ]]; then
         echo "error: missing $f" >&2
-        echo "  run \$RECOGDRIVE_ROOT/ckpts/download.sh (under tools/mem_guard.sh)" >&2
+        echo "  run \$RECOGDRIVE_ROOT/ckpts/download.sh" >&2
         exit 1
     fi
 done
@@ -70,18 +69,15 @@ export RECOGDRIVE_INFER_EVERY=${RECOGDRIVE_INFER_EVERY:-2}
 # "roadoption" reproduces the first, superseded bench100 run.
 export RECOGDRIVE_CMD_MODE=${RECOGDRIVE_CMD_MODE:-geometry}
 
-RECOGDRIVE_MEM_MAX=${RECOGDRIVE_MEM_MAX:-32G}
 
 ROUTES_ARG=(--routes "${ROUTES}")
 [[ $caller_set_routes -eq 1 ]] && ROUTES_ARG=()
 
-echo "[tritrack] ReCogDrive infer_every=${RECOGDRIVE_INFER_EVERY} cmd_mode=${RECOGDRIVE_CMD_MODE} mem_max=${RECOGDRIVE_MEM_MAX}"
+echo "[tritrack] ReCogDrive infer_every=${RECOGDRIVE_INFER_EVERY} cmd_mode=${RECOGDRIVE_CMD_MODE}"
 echo "[tritrack]   vlm    : ${RECOGDRIVE_VLM}"
 echo "[tritrack]   planner: ${RECOGDRIVE_CKPT}"
 
-exec "${TRITRACK_ROOT}/tools/mem_guard.sh" \
-    --mem "${RECOGDRIVE_MEM_MAX}" --name recogdrive-eval -- \
-    "${TRITRACK_ROOT}/run_eval.sh" \
+exec "${TRITRACK_ROOT}/run_eval.sh" \
     --agent "${HERE}/recogdrive_agent.py" \
     --agent-config "${RECOGDRIVE_CKPT}" \
     "${ROUTES_ARG[@]}" \

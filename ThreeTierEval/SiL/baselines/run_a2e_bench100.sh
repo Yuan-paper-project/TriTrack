@@ -15,8 +15,8 @@
 #     simlingo_bench100_cs3v2 run used, so the two are poolable. CARLA at
 #     default (Epic) quality for the same reason: -quality-level=Low changes the
 #     image a camera-input VLA consumes and would break that comparison.
-#   * ONE model server for the whole run, outside the mem_guard scope and
-#     outside every chunk, because the ~16 GB weight load takes minutes and
+#   * ONE model server for the whole run, outside every chunk's
+#     process group, because the ~16 GB weight load takes minutes and
 #     there are eight chunks. It is health-checked between attempts and
 #     restarted if it died; the socket is passed to run_a2e.sh as A2E_SOCKET,
 #     which makes that script skip starting one of its own.
@@ -30,7 +30,7 @@
 #     that exits early is restarted with --resume, up to MAX_ATTEMPTS, and the
 #     chunk is given up after NO_PROGRESS_LIMIT attempts that finish no route.
 #   * Wedge killer: if the attempt's log is silent for STALL_MIN minutes, the
-#     mem_guard scope and the CARLA server on this run's port are killed and the
+#     attempt's process group and the CARLA server on this run's port are killed and the
 #     attempt is resumed. The agent prints on every CoC refresh (every 2 s of sim
 #     time, so well under a minute of wall clock), making silence unambiguous.
 #   * TRITRACK_ROUTE_BUDGET caps the wall clock ONE route may hold the GPU for.
@@ -40,7 +40,7 @@
 #
 # Knobs (environment): RUN_ID, CHUNKS (space-separated --routes-subset specs),
 # PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, NO_PROGRESS_LIMIT, STALL_MIN,
-# A2E_MEM_MAX, GPU_NEED_MIB, SERVER_NEED_MIB, ROUTE_BUDGET, plus every A2E_* key
+# GPU_NEED_MIB, SERVER_NEED_MIB, ROUTE_BUDGET, plus every A2E_* key
 # run_a2e.sh understands.
 
 set -uo pipefail
@@ -58,7 +58,6 @@ TIMEOUT=${TIMEOUT:-180}
 MAX_ATTEMPTS=${MAX_ATTEMPTS:-8}
 NO_PROGRESS_LIMIT=${NO_PROGRESS_LIMIT:-3}
 STALL_MIN=${STALL_MIN:-30}
-A2E_MEM_MAX=${A2E_MEM_MAX:-48G}
 # Free VRAM needed before the SERVER is loaded (student ~10 GiB + CARLA ~7 GiB
 # at Epic), and before each later attempt, when the server is already resident
 # and only CARLA has to fit.
@@ -127,9 +126,6 @@ export A2E_PP_GAIN=${A2E_PP_GAIN:-2.0}
 export A2E_PP_VMAX=${A2E_PP_VMAX:-4.0}
 export A2E_PP_SMOOTH=${A2E_PP_SMOOTH:-0.1}
 
-# run_a2e.sh must not wrap the run in a second mem_guard scope: this driver owns
-# the scope, because it is what kills it to break a wedge.
-export A2E_MEM_GUARD=0
 [[ -n "$ROUTE_BUDGET" ]] && export TRITRACK_ROUTE_BUDGET=$ROUTE_BUDGET
 [[ -n "$LIGHT_CYCLE" ]] && export TRITRACK_LIGHT_CYCLE=$LIGHT_CYCLE
 export TRITRACK_SKIPPED_LOG=${TRITRACK_SKIPPED_LOG:-$RESULTS/${RUN_ID}.skipped_routes.jsonl}
@@ -212,9 +208,11 @@ export A2E_SOCKET=$SOCK
 
 kill_run() {
     local pid=$1
-    systemctl --user stop "a2e-eval-${pid}.scope" > /dev/null 2>&1 || kill -TERM "$pid" 2> /dev/null
-    systemctl --user reset-failed "a2e-eval-${pid}.scope" > /dev/null 2>&1 || true
+    # The attempt runs in its own process group (setsid), so this takes the
+    # evaluator, the agent and any model child with it.
+    kill -TERM -- "-$pid" 2> /dev/null || kill -TERM "$pid" 2> /dev/null
     sleep 5
+    kill -KILL -- "-$pid" 2> /dev/null || true
     # Only the server on THIS run's port: other users' CARLA instances share the box.
     pkill -f "CarlaUE4-Linux-Shipping.*carla-rpc-port=${PORT}( |$)" 2> /dev/null || true
     sleep 5
@@ -233,7 +231,7 @@ trap cleanup EXIT
 trap 'echo "[a2e-bench100] signal received - stopping"; cleanup; exit 143' INT TERM
 
 mkdir -p "$RESULTS"
-log "start run_id=$RUN_ID chunks='$CHUNKS' port=$PORT tm=$TM_PORT mem_max=$A2E_MEM_MAX"
+log "start run_id=$RUN_ID chunks='$CHUNKS' port=$PORT tm=$TM_PORT"
 log "  bundle=$A2E_BUNDLE server_python=$A2E_SERVER_PYTHON route_budget=${ROUTE_BUDGET}s"
 log "  light_cycle=${LIGHT_CYCLE:-<map default>} video=${VIDEO} view=${VIEW}"
 
@@ -263,8 +261,7 @@ for subset in $CHUNKS; do
         wait_for_gpu "$GPU_NEED_MIB"
         log "$cid attempt $attempt subset=$subset progress=$done_before/$total ${resume[*]:-} -> $alog"
 
-        "$TRITRACK_ROOT/tools/mem_guard.sh" --mem "$A2E_MEM_MAX" --name a2e-eval -- \
-            "$HERE/run_a2e.sh" \
+        setsid "$HERE/run_a2e.sh" \
             --routes "$ROUTES" --routes-subset "$subset" --run-id "$cid" \
             --port "$PORT" --traffic-manager-port "$TM_PORT" --timeout "$TIMEOUT" \
             "${resume[@]}" > "$alog" 2>&1 &

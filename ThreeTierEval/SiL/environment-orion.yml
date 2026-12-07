@@ -26,14 +26,13 @@
 #   2. The CUDA extensions still have to be compiled once, in-place, in the
 #      checkout (not installed):
 #          cd $ORION_ROOT
-#          tools/mem_guard.sh --mem 32G --jobs 8 -- \
-#              env CUDA_HOME=/usr/local/cuda-11.8 TORCH_CUDA_ARCH_LIST="8.9" \
+#          MAX_JOBS=8 CUDA_HOME=/usr/local/cuda-11.8 TORCH_CUDA_ARCH_LIST="8.9" \
 #              python setup.py build_ext --inplace
 #      That produces mmcv/_ext*.so, mmcv/ops/iou3d_det/iou3d_cuda*.so and
 #      mmcv/ops/roiaware_pool3d/roiaware_pool3d_ext*.so. **Use the job cap.**
-#      Unbounded, ninja runs one nvcc per core and froze this 32-core box solid
-#      on 2026-09-18 (see tools/mem_guard.sh). TORCH_CUDA_ARCH_LIST="8.9" is
-#      this box's RTX 4090; change it for other hardware.
+#      Unbounded, ninja runs one nvcc per core and can exhaust host RAM
+#      (~2-4 GB RAM per nvcc job). TORCH_CUDA_ARCH_LIST="8.9" is an RTX 4090;
+#      change it for other hardware.
 #   3. torch==2.4.1+cu118 and friends are CUDA-11.8 local-version wheels that do
 #      not exist on plain PyPI; they come from download.pytorch.org/whl/cu118.
 #      CUDA_HOME must point at a **11.8** toolkit for the build in (2) to match.

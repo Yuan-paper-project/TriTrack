@@ -23,16 +23,14 @@
 #     that exits early is restarted with --resume, up to MAX_ATTEMPTS, and the
 #     chunk is given up after NO_PROGRESS_LIMIT attempts that finish no route.
 #   * Wedge killer: if the attempt's log is silent for STALL_MIN minutes, the
-#     mem_guard scope and the CARLA server on this run's port are killed and the
+#     attempt's process group and the CARLA server on this run's port are killed and the
 #     attempt is resumed. SimLingo logs every tick (~0.8 s), so silence is
 #     unambiguous.
-#   * Everything runs under tools/mem_guard.sh (SIMLINGO_MEM_MAX), which caps
-#     the evaluator AND the CARLA server it launches.
 #   * CARLA at default (Epic) quality, as every earlier SimLingo run was.
 #
 # Knobs (environment): RUN_ID, CHUNKS (space-separated --routes-subset specs),
 # PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, NO_PROGRESS_LIMIT, STALL_MIN,
-# SIMLINGO_MEM_MAX, GPU_NEED_MIB, plus every SIMLINGO_* key run_simlingo.sh
+# GPU_NEED_MIB, plus every SIMLINGO_* key run_simlingo.sh
 # understands.
 
 set -uo pipefail
@@ -50,7 +48,6 @@ TIMEOUT=${TIMEOUT:-180}
 MAX_ATTEMPTS=${MAX_ATTEMPTS:-8}
 NO_PROGRESS_LIMIT=${NO_PROGRESS_LIMIT:-3}
 STALL_MIN=${STALL_MIN:-30}
-SIMLINGO_MEM_MAX=${SIMLINGO_MEM_MAX:-48G}
 GPU_NEED_MIB=${GPU_NEED_MIB:-12000}     # SimLingo ~4 GiB + CARLA ~7 GiB at Epic
 
 # Optional override of SIMLINGO_CKPT (e.g. a local-disk copy of the checkpoint);
@@ -95,16 +92,18 @@ wait_for_gpu() {
 
 kill_run() {
     local pid=$1
-    systemctl --user stop "simlingo-eval-${pid}.scope" > /dev/null 2>&1 || kill -TERM "$pid" 2> /dev/null
-    systemctl --user reset-failed "simlingo-eval-${pid}.scope" > /dev/null 2>&1 || true
+    # The attempt runs in its own process group (setsid), so this takes the
+    # evaluator, the agent and any model child with it.
+    kill -TERM -- "-$pid" 2> /dev/null || kill -TERM "$pid" 2> /dev/null
     sleep 5
+    kill -KILL -- "-$pid" 2> /dev/null || true
     # Only the server on THIS run's port: other users' CARLA instances share the box.
     pkill -f "CarlaUE4-Linux-Shipping.*carla-rpc-port=${PORT}( |$)" 2> /dev/null || true
     sleep 5
 }
 
 mkdir -p "$RESULTS"
-log "start run_id=$RUN_ID chunks='$CHUNKS' port=$PORT tm=$TM_PORT mem_max=$SIMLINGO_MEM_MAX ckpt=$SIMLINGO_CKPT"
+log "start run_id=$RUN_ID chunks='$CHUNKS' port=$PORT tm=$TM_PORT ckpt=$SIMLINGO_CKPT"
 
 for subset in $CHUNKS; do
     lo=${subset%%[-,]*}
@@ -125,8 +124,7 @@ for subset in $CHUNKS; do
         wait_for_gpu
         log "$cid attempt $attempt subset=$subset progress=$done_before/$total ${resume[*]:-} -> $alog"
 
-        "$TRITRACK_ROOT/tools/mem_guard.sh" --mem "$SIMLINGO_MEM_MAX" --name simlingo-eval -- \
-            "$HERE/run_simlingo.sh" \
+        setsid "$HERE/run_simlingo.sh" \
             --routes "$ROUTES" --routes-subset "$subset" --run-id "$cid" \
             --port "$PORT" --traffic-manager-port "$TM_PORT" --timeout "$TIMEOUT" \
             "${resume[@]}" > "$alog" 2>&1 &

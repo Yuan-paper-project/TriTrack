@@ -192,17 +192,9 @@ echo "[tritrack]   bundle : ${A2E_BUNDLE}"
 echo "[tritrack]   ckpt   : ${A2E_CKPT}"
 echo "[tritrack]   viz    : ${SAVE_PATH}"
 
-# Host RAM cap. The model server is deliberately OUTSIDE the scope: when
-# run_a2e_bench100.sh shares one server across chunks it kills the scope to
-# break a wedge, and that must not take the weights with it. That driver sets
-# A2E_MEM_GUARD=0 and owns the scope itself, so the two never nest.
-GUARD=()
-if [[ "${A2E_MEM_GUARD:-1}" != "0" ]]; then
-    GUARD=("${TRITRACK_ROOT}/tools/mem_guard.sh" --mem "${A2E_MEM_MAX:-48G}" --name a2e-eval --)
-fi
 
 set +e
-"${GUARD[@]}" "${TRITRACK_ROOT}/run_eval.sh" \
+"${TRITRACK_ROOT}/run_eval.sh" \
     --agent "$AGENT" \
     --agent-config "$SOCK" \
     "${ROUTES_ARG[@]}" \

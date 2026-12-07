@@ -21,7 +21,7 @@
 #     up to MAX_ATTEMPTS, and gives up early after NO_PROGRESS_LIMIT attempts in
 #     a row that finish no new route.
 #   * Wedge killer: if the attempt's log is silent for STALL_MIN minutes, the
-#     whole mem_guard scope and the CARLA server on this run's port are killed
+#     attempt's process group and the CARLA server on this run's port are killed
 #     and the attempt counts as failed (then resumed). The evaluator's own
 #     --timeout watchdog catches most dead servers; this is the backstop for
 #     the "busy but answering nothing" wedge that never trips it.
@@ -68,8 +68,11 @@ PY
 
 kill_run() {
     local pid=$1
-    systemctl --user stop "orion-eval-${pid}.scope" > /dev/null 2>&1 || kill -TERM "$pid" 2> /dev/null
+    # The attempt runs in its own process group (setsid), so this takes the
+    # evaluator, the agent and any model child with it.
+    kill -TERM -- "-$pid" 2> /dev/null || kill -TERM "$pid" 2> /dev/null
     sleep 5
+    kill -KILL -- "-$pid" 2> /dev/null || true
     # Only the server on THIS run's port: other users' CARLA instances share the box.
     pkill -f "CarlaUE4-Linux-Shipping.*carla-rpc-port=${PORT}( |$)" 2> /dev/null || true
     sleep 5
@@ -93,7 +96,7 @@ for subset in $CHUNKS; do
         alog="$RESULTS/${cid}.a${attempt}.log"
         log "$cid attempt $attempt subset=$subset progress=$done_before/$total ${resume[*]:-} -> $alog"
 
-        "$HERE/run_orion.sh" \
+        setsid "$HERE/run_orion.sh" \
             --routes "$ROUTES" --routes-subset "$subset" --run-id "$cid" \
             --port "$PORT" --traffic-manager-port "$TM_PORT" --timeout "$TIMEOUT" \
             "${resume[@]}" > "$alog" 2>&1 &

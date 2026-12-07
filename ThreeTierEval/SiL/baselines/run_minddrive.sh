@@ -4,8 +4,8 @@
 #   baselines/run_minddrive.sh --routes routes/cs3_bench100.xml --routes-subset 0 --run-id md_r0
 #
 # Everything is forwarded to run_eval.sh. Mirrors baselines/run_orion.sh — see
-# that file for why SAVE_PATH / IS_BENCH2DRIVE are exported here and why the
-# run is wrapped in tools/mem_guard.sh. Differences from ORION:
+# that file for why SAVE_PATH / IS_BENCH2DRIVE are exported here. Differences
+# from ORION:
 #   * env `tritrack_minddrive` (a clone of tritrack_orion with MindDrive's
 #     transformers==4.45.2 pin, plus lyft_dataset_sdk / stable_baselines3 /
 #     gym / h5py, which MindDrive's mmcv imports unconditionally);
@@ -69,14 +69,11 @@ export SAVE_PATH=${SAVE_PATH:-${MINDDRIVE_ROOT}/eval_results/tritrack/viz}
 
 export TRITRACK_CARLA_ARGS=${TRITRACK_CARLA_ARGS:-"-RenderOffScreen -quality-level=Low"}
 
-MINDDRIVE_MEM_MAX=${MINDDRIVE_MEM_MAX:-80G}
 
 ROUTES_ARG=(--routes "${ROUTES}")
 [[ $caller_set_routes -eq 1 ]] && ROUTES_ARG=()
 
-exec "${TRITRACK_ROOT}/tools/mem_guard.sh" \
-    --mem "${MINDDRIVE_MEM_MAX}" --name minddrive-eval -- \
-    "${TRITRACK_ROOT}/run_eval.sh" \
+exec "${TRITRACK_ROOT}/run_eval.sh" \
     --agent "${HERE}/minddrive_agent.py" \
     --agent-config "${MINDDRIVE_CONFIG}+${MINDDRIVE_CKPT}" \
     "${ROUTES_ARG[@]}" \

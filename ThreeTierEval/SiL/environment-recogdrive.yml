@@ -30,8 +30,8 @@
 #          pip install --no-deps <that wheel>
 #      Building from source here compiles against /usr/bin/nvcc, which is 12.2
 #      while torch is cu128 -- set CUDA_HOME=/usr/local/cuda-12.8 if you must,
-#      and always under tools/mem_guard.sh --jobs 8 (an uncapped nvcc build is
-#      what froze this box on 2026-09-18).
+#      and cap the build with MAX_JOBS=8 (an uncapped nvcc build can exhaust
+#      host RAM).
 #
 #   2. `navsim` is installed EDITABLE and with --no-deps from RECOGDRIVE_ROOT:
 #          pip install --no-deps -e $RECOGDRIVE_ROOT

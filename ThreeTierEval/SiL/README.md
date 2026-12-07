@@ -22,8 +22,8 @@ SiL/
 ├── maps/                  the patched OpenDRIVE + edge-barrier layout used by every run
 ├── scenarios/             custom scenario class used by cs3_bench100 (motorcycle hazard)
 ├── patches/               bench2drive.patch — applied on top of upstream Bench2Drive
-├── tools/                 setup_bench2drive.sh, validate_setup.py, probe_sim.py, mem_guard.sh,
-│                          record_run.py (per-route video), rescore.py, *_stop.sh
+├── tools/                 setup_bench2drive.sh, validate_setup.py, probe_sim.py,
+│                          record_run.py (per-route video), rescore.py
 ├── configs/               map registry / optional ability-map override
 ├── environment*.yml       conda envs (evaluator + per-model)
 └── results/               run outputs (gitignored)
@@ -41,7 +41,6 @@ switches to that model's Python env and forwards every other flag to
 * Linux, an NVIDIA GPU (24 GB was enough for every model except where noted), a
   running X server, or `-RenderOffScreen` (see below).
 * conda/miniconda, `git`, `huggingface-cli` (`hf`).
-* `systemd --user` (`tools/mem_guard.sh` uses it to cap the memory of each run).
 
 ## 2. The CARLA + map package (shared separately)
 
@@ -167,8 +166,17 @@ nohup baselines/run_recogdrive_bench100.sh > /dev/null 2>&1 &
 nohup baselines/run_alpamayo_bench100.sh   > /dev/null 2>&1 &
 nohup baselines/run_a2e_bench100.sh        > /dev/null 2>&1 &
 
-# knobs (env vars): RUN_ID, CHUNKS="1-3 5-24", PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, STALL_MIN, <MODEL>_MEM_MAX
+# knobs (env vars): RUN_ID, CHUNKS="1-3 5-24", PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, STALL_MIN
 # progress: results/<RUN_ID>.driver.log
+```
+
+To stop a harness, stop the driver first, then send SIGINT to the evaluator
+so it flushes its checkpoint. Afterwards, kill the CARLA server on your port:
+
+```bash
+pkill -f run_<model>_bench100.sh
+pkill -INT -f tritrack.run_evaluation
+pkill -f "CarlaUE4-Linux-Shipping.*carla-rpc-port=2500"
 ```
 
 MindDrive has no bench100 harness. Run it in chunks with
