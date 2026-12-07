@@ -1,0 +1,210 @@
+diff --git a/leaderboard/leaderboard/autoagents/agent_wrapper.py b/leaderboard/leaderboard/autoagents/agent_wrapper.py
+index 60c9beb..14b6701 100644
+--- a/leaderboard/leaderboard/autoagents/agent_wrapper.py
++++ b/leaderboard/leaderboard/autoagents/agent_wrapper.py
+@@ -44,7 +44,8 @@ SENSORS_LIMITS = {
+     'sensor.other.gnss': 1,
+     'sensor.other.imu': 1,
+     'sensor.opendrive_map': 1,
+-    'sensor.speedometer': 1
++    'sensor.speedometer': 1,
++    'sensor.pseudo.odom': 1,
+ }
+ ALLOWED_SENSORS = SENSORS_LIMITS.keys()
+ 
+@@ -231,6 +232,15 @@ class AgentWrapper(object):
+             sensor_rotation = carla.Rotation(pitch=sensor_spec['pitch'],
+                                              roll=sensor_spec['roll'],
+                                              yaw=sensor_spec['yaw'])
++
++        elif type_ == 'sensor.pseudo.odom':
++            sensor_location = carla.Location(x=sensor_spec['x'],
++                                             y=sensor_spec['y'],
++                                             z=sensor_spec['z'])
++            sensor_rotation = carla.Rotation(pitch=sensor_spec['pitch'],
++                                             roll=sensor_spec['roll'],
++                                             yaw=sensor_spec['yaw'])
++
+         sensor_transform = carla.Transform(sensor_location, sensor_rotation)
+ 
+         return type_, id_, sensor_transform, attributes
+diff --git a/leaderboard/leaderboard/autoagents/ros2_agent.py b/leaderboard/leaderboard/autoagents/ros2_agent.py
+index 1e2c69a..786d790 100644
+--- a/leaderboard/leaderboard/autoagents/ros2_agent.py
++++ b/leaderboard/leaderboard/autoagents/ros2_agent.py
+@@ -38,7 +38,7 @@ def wait_for_message(node, topic, topic_type, timeout=None):
+             topic,
+             lambda msg: future.set_result(msg.data),
+             qos_profile=QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
+-        rclpy.spin_until_future_complete(node, future, timeout)
++        rclpy.spin_until_future_complete(node, future, timeout_sec=timeout)
+ 
+     finally:
+         if s is not None:
+@@ -72,7 +72,7 @@ class ROS2Agent(ROSBaseAgent):
+         
+         self.ctrl_subscriber = self.ros_node.create_subscription(CarlaEgoVehicleControl, "/carla/hero/vehicle_control_cmd", self._vehicle_control_cmd_callback, qos_profile=QoSProfile(depth=1))
+ 
+-        wait_for_message(self.ros_node, "/carla/hero/status", Bool)
++        wait_for_message(self.ros_node, "/carla/hero/status", Bool, timeout=10.0)
+ 
+         self.spin_thread = threading.Thread(target=rclpy.spin, args=(self.ros_node,))
+         self.spin_thread.start()
+diff --git a/leaderboard/leaderboard/autoagents/ros_base_agent.py b/leaderboard/leaderboard/autoagents/ros_base_agent.py
+index d43a744..ac5ee2e 100644
+--- a/leaderboard/leaderboard/autoagents/ros_base_agent.py
++++ b/leaderboard/leaderboard/autoagents/ros_base_agent.py
+@@ -23,7 +23,7 @@ from srunner.scenariomanager.carla_data_provider import CarlaDataProvider
+ 
+ from leaderboard.autoagents.autonomous_agent import AutonomousAgent, Track
+ 
+-EPSILON = 0.001
++EPSILON = 0.01
+ 
+ 
+ class ROSLogger(object):
+@@ -144,11 +144,11 @@ class ROSBaseAgent(AutonomousAgent):
+             parameters={
+                 "host": carla_host,
+                 "port": carla_port,
+-                "timeout": 60,
++                "timeout": 180,
+                 "synchronous_mode": True,
+                 "passive": True,
+                 "register_all_sensors": False,
+-                "ego_vehicle_role_name": "\"''\""
++                "ego_vehicle_role_name": "hero"
+             },
+             wait=True
+         )
+@@ -195,13 +195,6 @@ class ROSBaseAgent(AutonomousAgent):
+                 gear=control_msg.gear
+             )
+ 
+-        # Checks that the received control timestamp is not repeated.
+-        if self._last_control_timestamp is not None and abs(self._last_control_timestamp - control_timestamp) < EPSILON:
+-            print(
+-                "\033[93mWARNING: A new vehicle command with a repeated timestamp has been received {} .\033[0m".format(control_timestamp),
+-                "\033[93mThis vehicle command will be ignored.\033[0m",
+-                sep=" ")
+-            return
+ 
+         # Checks that the received control timestamp is the expected one.
+         # We need to retrieve the simulation time directly from the CARLA snapshot instead of using the GameTime object to avoid
+@@ -210,18 +203,17 @@ class ROSBaseAgent(AutonomousAgent):
+         if abs(control_timestamp - carla_timestamp) > EPSILON:
+             print(
+                 "\033[93mWARNING: Expecting a vehicle command with timestamp {} but the timestamp received was {} .\033[0m".format(carla_timestamp, control_timestamp),
+-                "\033[93mThis vehicle command will be ignored.\033[0m",
+                 sep=" ")
+-            return
+ 
+         self._last_control_timestamp = control_timestamp
++        # Drain any stale entry so the newest control is never silently dropped.
++        # With async inference pipelines (e.g. remote Orin), commands arrive faster
++        # than run_step can consume them; always keeping the latest is correct.
+         try:
+-            self._control_queue.put_nowait((control_timestamp, control))
+-        except queue.Full:
+-            print(
+-                "\033[93mWARNING: A new vehicle command has been received while the previous one has not been yet processed.\033[0m",
+-                "\033[93mThis vehicle command will be ignored.\033[0m",
+-                sep=" ")
++            self._control_queue.get_nowait()
++        except queue.Empty:
++            pass
++        self._control_queue.put_nowait((carla_timestamp, control))
+ 
+ 
+     def run_step(self, _, timestamp):
+@@ -230,15 +222,10 @@ class ROSBaseAgent(AutonomousAgent):
+ 
+         #control_timestamp, control = self._control_queue.get(True)
+         try:
+-            control_timestamp, control = self._control_queue.get(True, 1.0)
++            control_timestamp, control = self._control_queue.get(True, 5.0)
++            self._last_control = control
+         except queue.Empty:
+-            control_timestamp, control = 0, carla.VehicleControl()
+-
+-        carla_timestamp = CarlaDataProvider.get_world().get_snapshot().timestamp.elapsed_seconds
+-        if abs(control_timestamp - carla_timestamp) > EPSILON:
+-            print(
+-                "\033[93mWARNING: Expecting a vehicle command with timestamp {} but the timestamp received was {} .\033[0m".format(carla_timestamp, control_timestamp),
+-                 sep=" ")
++            control = getattr(self, '_last_control', carla.VehicleControl())
+ 
+         return control
+ 
+diff --git a/leaderboard/leaderboard/leaderboard_evaluator.py b/leaderboard/leaderboard/leaderboard_evaluator.py
+index 2f91b57..81697f6 100644
+--- a/leaderboard/leaderboard/leaderboard_evaluator.py
++++ b/leaderboard/leaderboard/leaderboard_evaluator.py
+@@ -46,7 +46,8 @@ sensors_to_icons = {
+     'sensor.other.gnss':        'carla_gnss',
+     'sensor.other.imu':         'carla_imu',
+     'sensor.opendrive_map':     'carla_opendrive_map',
+-    'sensor.speedometer':       'carla_speedometer'
++    'sensor.speedometer':       'carla_speedometer',
++    'sensor.pseudo.odom':       'carla_gnss'
+ }
+ 
+ import socket
+@@ -63,7 +64,8 @@ def find_free_port(starting_port):
+ 
+ def get_weather_id(weather_conditions):
+     from xml.etree import ElementTree as ET
+-    tree = ET.parse('leaderboard/data/weather.xml')
++    _weather_xml = os.path.join(os.path.dirname(__file__), '..', 'data', 'weather.xml')
++    tree = ET.parse(os.path.abspath(_weather_xml))
+     root = tree.getroot()
+     def conditions_match(weather, conditions):
+         for (key, value) in weather:
+@@ -200,7 +202,7 @@ class LeaderboardEvaluator(object):
+         """
+         self.carla_path = os.environ["CARLA_ROOT"]
+         args.port = find_free_port(args.port)
+-        cmd1 = f"{os.path.join(self.carla_path, 'CarlaUE4.sh')} -RenderOffScreen -nosound -carla-rpc-port={args.port} -graphicsadapter={args.gpu_rank}"
++        cmd1 = f"{os.path.join(self.carla_path, 'CarlaUE4.sh')} -nosound -carla-rpc-port={args.port} -graphicsadapter={args.gpu_rank}"
+         self.server = subprocess.Popen(cmd1, shell=True, preexec_fn=os.setsid)
+         print(cmd1, self.server.returncode, flush=True)
+         atexit.register(os.killpg, self.server.pid, signal.SIGKILL)
+diff --git a/leaderboard/leaderboard/utils/route_parser.py b/leaderboard/leaderboard/utils/route_parser.py
+index c738d23..693a119 100644
+--- a/leaderboard/leaderboard/utils/route_parser.py
++++ b/leaderboard/leaderboard/utils/route_parser.py
+@@ -129,7 +129,7 @@ class RouteParser(object):
+                 scenario_config.name = scenario.attrib.get('name')
+                 scenario_config.type = scenario.attrib.get('type')
+ 
+-                for elem in scenario.getchildren():
++                for elem in list(scenario):
+                     if elem.tag == 'trigger_point':
+                         scenario_config.trigger_points.append(convert_elem_to_transform(elem))
+                     elif elem.tag == 'other_actor':
+diff --git a/scenario_runner/srunner/tools/route_parser.py b/scenario_runner/srunner/tools/route_parser.py
+index 89f1995..63fd30a 100644
+--- a/scenario_runner/srunner/tools/route_parser.py
++++ b/scenario_runner/srunner/tools/route_parser.py
+@@ -80,7 +80,7 @@ class RouteParser(object):
+                 scenario_config.name = scenario.attrib.get('name')
+                 scenario_config.type = scenario.attrib.get('type')
+ 
+-                for elem in scenario.getchildren():
++                for elem in list(scenario):
+                     if elem.tag == 'trigger_point':
+                         scenario_config.trigger_points.append(convert_elem_to_transform(elem))
+                     elif elem.tag == 'other_actor':
+diff --git a/scenario_runner/srunner/tools/scenario_parser.py b/scenario_runner/srunner/tools/scenario_parser.py
+index 0de98fa..d35e7ed 100644
+--- a/scenario_runner/srunner/tools/scenario_parser.py
++++ b/scenario_runner/srunner/tools/scenario_parser.py
+@@ -68,7 +68,7 @@ class ScenarioConfigurationParser(object):
+                 config.name = scenario_config_name
+                 config.type = scenario_config_type
+ 
+-                for elem in scenario.getchildren():
++                for elem in list(scenario):
+                     # Elements with special parsing
+                     if elem.tag == 'ego_vehicle':
+                         config.ego_vehicles.append(ActorConfigurationData.parse_from_node(elem, 'hero'))

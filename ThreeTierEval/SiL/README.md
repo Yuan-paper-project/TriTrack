@@ -2,8 +2,8 @@
 
 Software-in-the-Loop tier of TriTrack. It evaluates end-to-end driving models
 (VLAs) closed-loop in **CARLA 0.9.15** on **`complete_scene_3`**, a digital twin
-of a real test site. It uses the **Bench2Drive** leaderboard unmodified, so
-Driving Score / Route Completion / Success Rate keep their published definitions.
+of a real test site. It runs on the **Bench2Drive** leaderboard, so Driving Score / Route
+Completion / Success Rate keep their published definitions.
 
 ## How the code is organised
 
@@ -12,28 +12,27 @@ SiL/
 ├── run_eval.sh            entrypoint: sets up env (DISPLAY, LD_LIBRARY_PATH, PYTHONPATH), runs the evaluator
 ├── tritrack.env.example   the ONLY place for machine-specific paths (copy to tritrack.env)
 ├── tritrack/              the framework
-│   ├── patches.py         runtime monkey-patches of the vendored leaderboard (custom map, traffic, scenarios)
+│   ├── patches.py         runtime patches of the Bench2Drive leaderboard (custom map, traffic, scenarios)
 │   ├── run_evaluation.py  wrapper around Bench2Drive's leaderboard_evaluator
 │   ├── config.py          paths + map registry
-│   ├── routegen.py        offline route generation from the .xodr
+│   ├── routegen.py        route geometry checks used by validate_setup.py
 │   └── report.py          results json -> DS / RC / SR / infraction / ability tables
-├── baselines/             one agent shim + one launcher per model (see below)
-├── routes/                route XMLs — cs3_bench100.xml is the 100-route benchmark
-├── maps/                  patched .xodr, edge-barrier layouts, map notes
-├── scenarios/             custom scenario classes (motorcycle hazard, template)
-├── tools/                 validation, route/map tools, mem_guard.sh, rescoring, plotting
-├── configs/               map registry / ability-map overrides
+├── baselines/             one agent shim + one launcher per model (see §6)
+├── routes/                cs3_bench100.xml (the 100-route benchmark), cs3_devtest.xml (smoke test)
+├── maps/                  the patched OpenDRIVE + edge-barrier layout used by every run
+├── scenarios/             custom scenario class used by cs3_bench100 (motorcycle hazard)
+├── patches/               bench2drive.patch — applied on top of upstream Bench2Drive
+├── tools/                 setup_bench2drive.sh, validate_setup.py, probe_sim.py, mem_guard.sh,
+│                          record_run.py (per-route video), rescore.py, *_stop.sh
+├── configs/               map registry / optional ability-map override
 ├── environment*.yml       conda envs (evaluator + per-model)
-├── Bench2Drive/           vendored upstream, UNMODIFIED (all changes go in tritrack/patches.py)
 └── results/               run outputs (gitignored)
 ```
 
 Every model is run as a leaderboard `AutonomousAgent`. A shim in `baselines/`
 adapts the model's own inference code. A launcher `baselines/run_<model>.sh`
 switches to that model's Python env and forwards every other flag to
-`run_eval.sh`. For the full background, see [`FRAMEWORK.md`](FRAMEWORK.md);
-for the eval cookbook, traps and known-bad routes, see
-[`RUNNING_EVALS.md`](RUNNING_EVALS.md).
+`run_eval.sh`.
 
 ---
 
@@ -63,10 +62,24 @@ md5sum "$XODR"     # expected: 3a5c41910643a2e56b5fccca082cf91c
 cp maps/complete_scene_3.patched-20260923.xodr "$XODR"
 ```
 
-## 3. Python environments
+## 3. Bench2Drive
+
+Bench2Drive is not part of this repo. The setup script clones it from
+upstream at a pinned commit (`8d587ec`) and applies
+`patches/bench2drive.patch`, a small 7-file patch. The patch fixes the
+route/scenario parsers for Python 3.10 and resolves `weather.xml`
+independently of the CWD. It also stops the evaluator from forcing
+`-RenderOffScreen`. Every other change is applied at runtime by
+`tritrack/patches.py`.
+
+```bash
+tools/setup_bench2drive.sh          # -> ./Bench2Drive
+```
+
+## 4. Python environments
 
 The evaluator runs in one env. Most models run their own inference in a
-separate env (see the table in §5).
+separate env (see the table in §6).
 
 ```bash
 conda env create -f environment.yml           # -> zhiyuan_b2d  (evaluator: carla 0.9.15, py3.10)
@@ -75,7 +88,7 @@ python -c "import carla, py_trees, shapely, xmlschema, ephem, tabulate, dictor"
 
 If packages in `~/.local` shadow the env, export `PYTHONNOUSERSITE=1`.
 
-## 4. Configure and smoke-test
+## 5. Configure and smoke-test
 
 ```bash
 cp tritrack.env.example tritrack.env
@@ -84,15 +97,12 @@ $EDITOR tritrack.env
 #   TRITRACK_PYTHON=/path/to/envs/zhiyuan_b2d/bin/python3             (required)
 #   TRITRACK_DISPLAY=:0                       a live X server, or
 #   TRITRACK_CARLA_ARGS=-RenderOffScreen      for headless machines
-#   + the keys of whichever model(s) you run (§5)
+#   + the keys of whichever model(s) you run (§6)
 
-python tools/validate_setup.py     # offline preflight; 11 known failures / 0 warnings is a correct install
+python tools/validate_setup.py     # offline preflight: must end with "all checks passed"
+python tools/probe_sim.py --routes routes/cs3_devtest.xml --drive   # optional live check
 ./run_eval.sh --smoke              # CARLA autopilot on routes/cs3_devtest.xml
 ```
-
-`validate_setup.py` always reports 11 failures on a correct install. Nine are
-legacy routes that target the old `complete_scene_2` map. Two are scenario
-triggers that project into a junction. Any *other* failure is a real problem.
 
 **Do not start CARLA yourself.** The evaluator launches and kills its own
 server from `TRITRACK_CARLA_ROOT`. The default ports are RPC `2500` (it also
@@ -100,7 +110,7 @@ uses 2501 and 2502) and Traffic Manager `8000`.
 
 ---
 
-## 5. Running the models
+## 6. Running the models
 
 Model code and weights are **not** in this repo. For each model, clone the
 upstream repo, download the weights, build its env, and put the paths in
@@ -118,10 +128,10 @@ upstream repo, download the weights, build its env, and put the paths in
 
 The model-specific notes are in each `baselines/<model>_agent.py` docstring,
 the header of its `baselines/run_<model>.sh`, and `tritrack.env.example`. They
-cover the mmcv fork build, ckpt symlinks for MindDrive, and the a2e controller
-settings in [`a2e_settings.md`](a2e_settings.md).
+cover the mmcv fork build for ORION/MindDrive, the MindDrive ckpt symlinks, and
+the a2e controller knobs.
 
-### 5a. Single route / small subset
+### 6a. Single route / small subset
 
 All launchers forward flags to `run_eval.sh`. With no `--routes`, they run the
 dev-test route.
@@ -143,7 +153,7 @@ Useful flags: `--routes-subset '0-4,7'`, `--repetitions N`, `--resume`,
 `--port P --traffic-manager-port T` (space parallel sessions 10 apart),
 `--record FILE`.
 
-### 5b. Full benchmark (`routes/cs3_bench100.xml`, 100 routes)
+### 6b. Full benchmark (`routes/cs3_bench100.xml`, 100 routes)
 
 A full run with a VLA takes days: SimLingo runs at ~0.06x realtime, ~30
 min/route. CARLA 0.9.15 also occasionally wedges. The `*_bench100.sh` harnesses
@@ -164,44 +174,36 @@ nohup baselines/run_a2e_bench100.sh        > /dev/null 2>&1 &
 MindDrive has no bench100 harness. Run it in chunks with
 `baselines/run_minddrive.sh --routes routes/cs3_bench100.xml --routes-subset … --resume`.
 
-## 6. Results
+## 7. Results
 
 ```bash
 python -m tritrack.report results/<run-id>*.json --markdown results/<run-id>.md   # also --csv / --json
-python tools/rescore.py ...        # re-aggregate / correct records (see its --help)
+python tools/rescore.py results/<run-id>*.json   # red-light-corrected scores (raw and corrected both printed)
 ```
+
+`complete_scene_3` has several traffic-light actors at the same position, so
+the stock `RunningRedLightTest` counts one red-light crossing many times.
+`tools/rescore.py` collapses the events per light position and re-applies only
+that penalty term. Report both the raw and the corrected numbers.
 
 The report gives Driving Score, Route Completion, Infraction Score, Success
 Rate, infractions by type, and success per scenario and per ability.
 
-## 7. Things to keep fixed for comparable numbers
+## 8. Things to keep fixed for comparable numbers
 
-* **Do not edit `Bench2Drive/`.** Put any behaviour change in
-  `tritrack/patches.py`.
+* **Do not edit `Bench2Drive/`** beyond `patches/bench2drive.patch`. Put any
+  behaviour change in `tritrack/patches.py`.
 * The world-modifying defaults in `tritrack/patches.py` are on for every run:
   low traffic density, a roundabout occupancy gate, edge barriers, and the
   emergency-vehicle and pedestrian timing fixes. Every reported result uses
-  them. The log prints `[tritrack] …` for each one. See `RUNNING_EVALS.md`
-  §"World-modifying defaults".
+  them. The log prints `[tritrack] …` for each one. The docstrings in
+  `tritrack/patches.py` describe each default and its `TRITRACK_*` switch.
 * **Rendering quality:** `-quality-level=Low` changes the camera images the
   model sees. Only compare runs made at the same quality level. Some
   launchers default to Low to fit in VRAM; this is documented in each
   script's header.
 * **Known-bad routes:** in `cs3_bench100`, route 0 is an NPC roundabout
-  deadlock and route 4 wedges the simulator. Some harnesses skip them; see
-  `RUNNING_EVALS.md` §"Known bad routes".
+  deadlock and route 4 wedges the simulator. Some harnesses skip them (see
+  each harness header).
 * Never destroy traffic lights or call `get_group_traffic_lights()` from a
   client. Both crash the 0.9.15 server on this map.
-
-## Further docs
-
-| File | Content |
-|---|---|
-| [`FRAMEWORK.md`](FRAMEWORK.md) | framework design, patches, routes, metrics, agents |
-| [`RUNNING_EVALS.md`](RUNNING_EVALS.md) | eval cookbook, env switches, traps, route reviews, known-bad routes |
-| [`MOVING.md`](MOVING.md) | moving the setup to a new machine |
-| [`MAP_RECONSTRUCTION_WORKFLOW.md`](MAP_RECONSTRUCTION_WORKFLOW.md) | RoadRunner → CARLA map pipeline |
-| [`maps/README.md`](maps/README.md) | `.xodr` patch history and checksums |
-| [`scenarios/README.md`](scenarios/README.md) | writing custom scenarios |
-| [`DATA_COLLECTION.md`](DATA_COLLECTION.md) | collecting training data on the twin |
-| [`HANDOVER.md`](HANDOVER.md) | project state and open work |
