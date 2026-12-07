@@ -155,6 +155,7 @@ and resume automatically. Running the same command again is always safe.
 ```bash
 nohup baselines/run_simlingo_bench100.sh   > /dev/null 2>&1 &
 nohup baselines/run_orion_bench100.sh      > /dev/null 2>&1 &
+nohup baselines/run_minddrive_bench100.sh  > /dev/null 2>&1 &
 nohup baselines/run_recogdrive_bench100.sh > /dev/null 2>&1 &
 nohup baselines/run_alpamayo_bench100.sh   > /dev/null 2>&1 &
 nohup baselines/run_a2e_bench100.sh        > /dev/null 2>&1 &
@@ -171,9 +172,6 @@ pkill -f run_<model>_bench100.sh
 pkill -INT -f tritrack.run_evaluation
 pkill -f "CarlaUE4-Linux-Shipping.*carla-rpc-port=2500"
 ```
-
-MindDrive has no bench100 harness. Run it in chunks with
-`baselines/run_minddrive.sh --routes routes/cs3_bench100.xml --routes-subset … --resume`.
 
 ## 7. Results
 
