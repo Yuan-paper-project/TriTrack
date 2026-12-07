@@ -49,8 +49,7 @@ is an assumption to check, not a verified fact. The Phase 0 checks exist for tha
   `src/particle_filter/config/localize.yaml` (file name without extension).
 - Maps and configs are copied into `install/` at build time, so a new map or a config edit needs
   `colcon build --packages-select particle_filter` before it takes effect.
-- `src/slam_toolbox` is a source copy with `COLCON_IGNORE`. The repo assumes the apt package
-  `ros-foxy-slam-toolbox` is installed.
+- slam_toolbox is not in the repo: it uses the apt package `ros-foxy-slam-toolbox` (2.4.1).
 
 ## Phase 0: preflight
 
@@ -77,8 +76,8 @@ Run in order. Each line says what to expect.
    ```
    Expect `/opt/ros/foxy` for all three. Lab 5 has students remove the apt `slam_toolbox` and
    build it in `~/lab_ws25`, so it may be missing. If it is, either the user runs
-   `sudo apt-get install ros-foxy-slam-toolbox`, or delete `src/slam_toolbox/COLCON_IGNORE` and
-   build it from source (slow on the Jetson). Ask the user which.
+   `sudo apt-get install ros-foxy-slam-toolbox`, or build slam_toolbox 2.4.1 from source
+   (slow on the Jetson). Ask the user which.
 4. range_libc for the particle filter.
    ```
    export PYTHONPATH=${PYTHONPATH}:/usr/lib/python3.8/site-packages/range_libc-0.1-py3.8-linux-aarch64.egg
@@ -187,7 +186,7 @@ Default: `slam_localization` (slam_toolbox localisation mode on the saved pose g
 the pose on `/pf/pose/odom` (`nav_msgs/Odometry`, laser pose in `map`), the same topic and format as
 the particle filter, so consumers do not change. On 2026-09-30 the particle filter lost track on
 the top straight in most runs, live and in replays, whatever the settings; slam_localization
-tracked every forward lap. The recordings are in `data/` (see `data/README.md`).
+tracked every forward lap (the map is described in `docs/track_map.md`).
 
 1. Bringup running, SLAM stopped, car in the start box facing along the top straight, nobody
    next to it. Then:

@@ -54,10 +54,10 @@ Drive the route with the joystick (L1 deadman). Every kept waypoint is printed.
 | `--velocity` | `0.5` | velocity column when `/odom` is not available |
 | `--pose-topic` / `--speed-topic` | `/pf/pose/odom` / `/odom` | |
 
-Offline from a bag (no ROS graph, no car):
+Offline from a bag you recorded (no ROS graph, no car):
 
 ```bash
-python3 scripts/record_global_route.py --bag data/bags/sl_lap_145833 --out routes/lap_145833.csv
+python3 scripts/record_global_route.py --bag <bag_dir> --out routes/<name>.csv
 ```
 
 ## What to record
@@ -67,7 +67,7 @@ python3 scripts/record_global_route.py --bag data/bags/sl_lap_145833 --out route
   so the localiser is converged.
 - **Drive in the correct lane.** SimLingo was trained on right-hand traffic.
   The recorded laps of 2026-09-30 ran 10-20 cm left of the divider
-  (`data/README.md`); the model gets its target points from the route, so a
+  (`docs/track_map.md`); the model gets its target points from the route, so a
   route in the wrong lane asks it to drive on the wrong side. For lane-exact
   routes, generate the waypoints from the aligned Lanelet2 map
   (`src/particle_filter/maps/track_20260930_lanelet2.osm`, `local_x`/`local_y`

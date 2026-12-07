@@ -18,7 +18,7 @@ ROS 2 Humble containers on the Jetson; the two talk over DDS (CycloneDDS, unicas
 | ROS | None on the host: ROS 2 Humble + CycloneDDS are inside the containers |
 | Storage | An external SSD for the weights, mounted under `/media/$USER/...` (ORION alone is ~52 GB), plus room for the images |
 | Camera | A USB camera on the Jetson (default `/dev/video0`, `CAMERA_DEV=` to change); `camera_source:=synthetic` runs without one |
-| Network | Must reach the car (`ping`); passwordless ssh to the car (`ssh-copy-id f1tenth@<car-ip>`). Set `CAR=f1tenth@<car-ip>` for the `run_*_route.sh` scripts if the car's address differs from their default |
+| Network | Must reach the car (`ping`). SSH to the car with a key: the `run_*_route.sh` scripts ssh/scp to the car with `BatchMode=yes`, which fails instead of prompting for a password. Set it up once with `ssh-keygen -t ed25519` and `ssh-copy-id f1tenth@<car-ip>` (asks for the car's password this one time). Set `CAR=f1tenth@<car-ip>` for the `run_*_route.sh` scripts if the car's address differs from their default |
 
 Other Jetsons (e.g. a Thor on JetPack 7) are not supported as is: the images contain PyTorch and
 mmcv built for the Orin GPU. See [On another Jetson](#on-another-jetson-eg-a-thor).
@@ -27,7 +27,7 @@ mmcv built for the Orin GPU. See [On another Jetson](#on-another-jetson-eg-a-tho
 
 * An F1TENTH car with a VESC motor controller, a Hokuyo LiDAR (Ethernet, `192.168.0.10`) and a joystick
   (L1 is the deadman switch for manual driving).
-* An onboard Jetson with **ROS 2 Foxy**, user `f1tenth`, this folder as the workspace `~/vla_ws`
+* An onboard Jetson with **ROS 2 Foxy** and the apt package `ros-foxy-slam-toolbox` (2.4.1), user `f1tenth`, this folder as the workspace `~/vla_ws`
   (`colcon build` there; `deps/` is skipped via `COLCON_IGNORE`).
 * The map of the track and the recorded routes: in this folder (`src/particle_filter/maps/`, `routes/`).
 
@@ -66,7 +66,6 @@ ORION needs nothing outside `vla_ws` except its image and weights (see below).
 | `f1tenth_system/teleop_tools` | `joy_teleop` (deadman on L1 for manual driving) |
 | `particle_filter` | MCL localisation on a saved map (range_libc GPU). Publishes `/pf/pose/odom`, `map -> laser` TF. Holds the maps (`maps/`). Fallback only: it loses track on the current track |
 | `slam_localization` | Default localisation: slam_toolbox localisation on the saved pose graph, auto start pose, smoothed pose republished on `/pf/pose/odom` (same format as the particle filter) |
-| `slam_toolbox` | Source copy, **COLCON_IGNORE'd**: the system package (`/opt/ros/foxy`, same version 2.4.1) is used. Delete `src/slam_toolbox/COLCON_IGNORE` to build from source instead. |
 | `pure_pursuit` | Reference-path consumer: loads a CSV raceline (x, y, v in `map` frame) and publishes `/waypoints` markers. Proves the car can hold a global path. |
 | `safety_node` | Optional automatic emergency brake on `/scan` + `/odom`, publishes stop on `/drive` |
 
@@ -78,7 +77,7 @@ ORION needs nothing outside `vla_ws` except its image and weights (see below).
 
 1. Map once: slam_toolbox mapping with the stock config plus a static `base_link -> base_footprint`
    transform, then save the map image and the pose graph into `src/particle_filter/maps/`.
-   Current map: `track_20260930` (description, recorded drives and logs in [`data/README.md`](data/README.md)).
+   Current map: `track_20260930` (description in [`docs/track_map.md`](docs/track_map.md)).
 2. Localise: car in the start box, `ros2 launch slam_localization localize_launch.py`.
 
 Full step-by-step procedure for the car (preflight checks, mapping lap, saving, localisation):

@@ -19,7 +19,7 @@ Live, on the car (localiser running, drive the route by joystick):
 
 Offline, from a recorded bag (no ROS graph needed, sqlite3 + rclpy only):
 
-    python3 scripts/record_global_route.py --bag data/bags/sl_lap_145833 --out routes/lap_145833.csv
+    python3 scripts/record_global_route.py --bag <bag_dir> --out routes/<name>.csv
 
 ``/pf/pose/odom`` is the *laser* pose; ``--pose-offset-x -0.27`` (default, the
 static base_link -> laser transform) moves it to base_link.  The velocity
