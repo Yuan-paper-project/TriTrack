@@ -95,11 +95,19 @@ With $`a_1 \in \mathbb{R}^{64 \times 2}`$ the expert's actions, $`a_0`$ Gaussian
 \mathcal{L}_{\text{fm}} = \mathbb{E}_{t, a_0}\left[\frac{1}{\omega} \sum_{m=1}^{64} w_m \left\lVert v_{\theta,m}(a_t, t \mid c) - (a_{1,m} - a_{0,m}) \right\rVert_2^2\right]
 ```
 
-Two auxiliary terms are added: $`\mathcal{L}_{\text{ade}}`$, the displacement error in metres of the trajectory integrated from the predicted velocity (same step weights, weighted toward low-noise flow times), and $`\mathcal{L}_{\text{cot}}`$, cross-entropy of the reasoning tower on the cached chain-of-thought:
+Two auxiliary terms are added: $`\mathcal{L}_{\text{ade}}`$, the mean displacement error in metres over all 64 steps of the trajectory obtained by integrating the denoised action estimate with the unicycle model (below), weighted toward low-noise flow times, and $`\mathcal{L}_{\text{cot}}`$, cross-entropy of the reasoning tower on the cached chain-of-thought:
 
 ```math
 \mathcal{L}_2 = \mathcal{L}_{\text{fm}} + \lambda_{\text{ade}}\,\mathcal{L}_{\text{ade}} + \lambda_{\text{cot}}\,\mathcal{L}_{\text{cot}}, \qquad \lambda_{\text{ade}} = \lambda_{\text{cot}} = 1.0
 ```
+
+**Action space.** Like the teacher, the head predicts actions rather than waypoints: one acceleration $`a_k`$ and one curvature $`\kappa_k`$ per 0.1 s step. A unicycle model integrates them into the trajectory, starting from the current pose and the speed estimated from the ego history:
+
+```math
+v_{k+1} = v_k + a_k\,\Delta t, \qquad \psi_{k+1} = \psi_k + \kappa_k \left(v_k\,\Delta t + \tfrac{1}{2}\,a_k\,\Delta t^2\right)
+```
+
+with the position $`(x_k, y_k)`$ obtained by integrating the speed along the heading $`\psi_k`$. Every trajectory is therefore kinematically consistent and continuous with the current state by construction, so no extra penalty is needed for either; the actions themselves are not clamped to the vehicle's limits. The same integration is used in $`\mathcal{L}_{\text{ade}}`$, at inference, and in every ADE and L2 number reported here. The training targets are fitted once from the expert trajectories when the cache is built (`src/distill/data/bench2drive.py`), so they are a slightly smoothed version of the expert.
 
 ![Open-loop L2@2s on Bench2Drive: our student vs published methods](docs/images/l2_bench2drive_sota.png)
 
