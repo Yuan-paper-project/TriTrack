@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  CycloneDDS config for the evaluation PC. Copy to configs/cyclonedds.xml
+  (gitignored) and fill in the two values:
+
+    NetworkInterface name  the ZeroTier interface on THIS machine (`ip -br addr | grep zt`)
+    Peer Address           the Jetson Orin's ZeroTier IP
+
+  Pinning the interface and the peer is what makes discovery work across the
+  VPN: without it DDS multicasts on every interface (docker, VPN, ...) and the
+  Orin is never discovered. The Orin needs the mirror image of this file
+  (its own zt interface, this machine's IP as the peer).
+-->
+<CycloneDDS>
+  <Domain>
+    <General>
+      <Interfaces>
+        <NetworkInterface name="ztXXXXXXXX"/>
+      </Interfaces>
+    </General>
+    <Discovery>
+      <Peers>
+        <Peer Address="10.x.x.x"/>
+      </Peers>
+    </Discovery>
+  </Domain>
+</CycloneDDS>

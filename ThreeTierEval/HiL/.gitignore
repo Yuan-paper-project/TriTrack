@@ -1,0 +1,11 @@
+results/*
+!results/.gitkeep
+__pycache__/
+*.pyc
+tritrack.env
+configs/abilities.json
+*.log
+Bench2Drive/assets/overview.mp4
+Bench2Drive/
+configs/cyclonedds.xml
+log/

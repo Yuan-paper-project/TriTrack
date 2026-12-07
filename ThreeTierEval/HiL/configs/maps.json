@@ -1,0 +1,8 @@
+{
+  "complete_scene_3": {
+    "ue_path": "/Game/complete_scene_3/Maps/complete_scene_3/complete_scene_3",
+    "xodr": "${CARLA_ROOT}/CarlaUE4/Content/complete_scene_3/Maps/complete_scene_3/OpenDrive/complete_scene_3.xodr",
+    "notes": "Digital twin of the test site (RoadRunner export).",
+    "meta": {"source": "RoadRunner export 2026-08-17"}
+  }
+}

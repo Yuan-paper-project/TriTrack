@@ -1,0 +1,65 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 1b1f31a..538176d 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -25,7 +25,9 @@ set(MSG_FILES
+     CarlaTrafficLightStatus.msg
+     CarlaTrafficLightStatusList.msg
+     CarlaWalkerControl.msg
+-    CarlaWeatherParameters.msg)
++    CarlaWeatherParameters.msg
++    CarlaRoute.msg
++    CarlaGnssRoute.msg)
+ 
+ if(${ROS_VERSION} EQUAL 1)
+   cmake_minimum_required(VERSION 2.8.3)
+@@ -60,6 +62,7 @@ elseif(${ROS_VERSION} EQUAL 2)
+   find_package(std_msgs REQUIRED)
+   find_package(geometry_msgs REQUIRED)
+   find_package(diagnostic_msgs REQUIRED)
++  find_package(sensor_msgs REQUIRED)
+   find_package(rosidl_default_generators REQUIRED)
+ 
+   # Apend "msg/" to each file name
+@@ -85,6 +88,7 @@ elseif(${ROS_VERSION} EQUAL 2)
+     std_msgs
+     geometry_msgs
+     diagnostic_msgs
++    sensor_msgs
+     ADD_LINTER_TESTS)
+ 
+   ament_export_dependencies(rosidl_default_runtime)
+diff --git a/msg/CarlaGnssRoute.msg b/msg/CarlaGnssRoute.msg
+new file mode 100644
+index 0000000..e9d662e
+--- /dev/null
++++ b/msg/CarlaGnssRoute.msg
+@@ -0,0 +1,20 @@
++#
++# Copyright (c) 2022 Intel Corporation.
++#
++# This work is licensed under the terms of the MIT license.
++# For a copy, see <https://opensource.org/licenses/MIT>.
++#
++# GNSS global plan
++
++int8 VOID=-1
++int8 LEFT=1
++int8 RIGHT=2
++int8 STRAIGHT=3
++int8 LANEFOLLOW=4
++int8 CHANGELANELEFT=5
++int8 CHANGELANERIGHT=6
++
++std_msgs/Header header
++
++int8[] road_options
++sensor_msgs/NavSatFix[] coordinates
+diff --git a/msg/CarlaRoute.msg b/msg/CarlaRoute.msg
+new file mode 100644
+index 0000000..4efcfdd
+--- /dev/null
++++ b/msg/CarlaRoute.msg
+@@ -0,0 +1,2 @@
++geometry_msgs/Pose[] poses
++int32[] road_options

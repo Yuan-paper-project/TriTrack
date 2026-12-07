@@ -1,0 +1,30 @@
+<?xml version="1.0" ?>
+<!-- TriTrack generated routes | map=complete_scene_3 seed=7 count=1 | road coverage 21/58, junction coverage 4/6 | <scenarios> blocks are intentionally empty — add yours there -->
+<routes>
+   <route id="0" town="complete_scene_3">
+      <waypoints>
+         <position x="-5.73" y="34.352" z="0.0"/>
+         <position x="2.345" y="35.937" z="0.0"/>
+         <position x="5.817" y="35.848" z="0.0"/>
+         <position x="53.652" y="35.589" z="0.0"/>
+         <position x="68.652" y="35.56" z="0.0"/>
+         <position x="83.734" y="34.574" z="0.0"/>
+         <position x="92.505" y="23.079" z="0.0"/>
+         <position x="87.079" y="10.022" z="0.0"/>
+         <position x="72.305" y="7.004" z="0.0"/>
+         <position x="57.305" y="7.007" z="0.0"/>
+         <position x="49.956" y="7.093" z="0.0"/>
+         <position x="42.837" y="4.069" z="0.0"/>
+         <position x="31.692" y="4.852" z="0.0"/>
+         <position x="30.777" y="12.046" z="0.0"/>
+         <position x="31.372" y="12.778" z="0.0"/>
+         <position x="31.697" y="13.087" z="0.0"/>
+         <position x="32.168" y="13.457" z="0.0"/>
+      </waypoints>
+      <scenarios/>
+      <weathers>
+         <weather route_percentage="0" cloudiness="5.0" precipitation="0.0" precipitation_deposits="0.0" wind_intensity="10.0" sun_azimuth_angle="250.0" sun_altitude_angle="70.0" fog_density="2.0" wetness="0.0"/>
+         <weather route_percentage="100" cloudiness="5.0" precipitation="0.0" precipitation_deposits="0.0" wind_intensity="10.0" sun_azimuth_angle="250.0" sun_altitude_angle="70.0" fog_density="2.0" wetness="0.0"/>
+      </weathers>
+   </route>
+</routes>

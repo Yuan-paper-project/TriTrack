@@ -17,8 +17,8 @@ Three Tier Evaluation with inference optimization of SOTA models for asynchronou
     </tr>
     <tr>
       <td>HiL</td>
-      <td><i>coming soon</i></td>
-      <td>Hardware-in-the-Loop evaluation.</td>
+      <td><a href="ThreeTierEval/HiL"><code>ThreeTierEval/HiL</code></a></td>
+      <td>Hardware-in-the-Loop: the same VLAs and digital-twin benchmark as SiL, with inference on a Jetson AGX&nbsp;Orin connected to CARLA over ROS&nbsp;2 (CycloneDDS over ZeroTier) and CARLA running asynchronously, so inference latency affects the drive. Evaluation-PC side; the Orin side is still to be added.</td>
     </tr>
     <tr>
       <td>Physical Deployment</td>
