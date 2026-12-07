@@ -21,8 +21,7 @@
 #     --timeout watchdog catches most dead servers; this is the backstop for
 #     the "busy but answering nothing" wedge that never trips it.
 #
-# Knobs (environment): RUN_ID, CHUNKS (space-separated --routes-subset specs),
-# PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, NO_PROGRESS_LIMIT, STALL_MIN, plus
+# Knobs (environment): RUN_ID, PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, NO_PROGRESS_LIMIT, STALL_MIN, plus
 # every MINDDRIVE_* key run_minddrive.sh understands.
 
 set -uo pipefail
@@ -33,7 +32,7 @@ RESULTS="$TRITRACK_ROOT/results"
 ROUTES="$TRITRACK_ROOT/routes/cs3_bench100.xml"
 
 RUN_ID=${RUN_ID:-minddrive_bench100}
-CHUNKS=${CHUNKS:-"0-24 25-49 50-74 75-99"}
+CHUNKS="0-24 25-49 50-74 75-99"   # fixed route chunks, one fresh CARLA each
 PORT=${PORT:-2500}
 TM_PORT=${TM_PORT:-8000}
 TIMEOUT=${TIMEOUT:-180}

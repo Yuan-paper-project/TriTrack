@@ -5,7 +5,6 @@
 #
 #   baselines/run_orion_bench100.sh                     # run id orion_bench100
 #   ORION_PRECISION=fp32 RUN_ID=orion_fp32 baselines/run_orion_bench100.sh
-#   CHUNKS="1-3,5-25" baselines/run_orion_bench100.sh   # one chunk only
 #
 # Re-running the same command is always safe: finished chunks are skipped and a
 # partial chunk continues with --resume.
@@ -14,8 +13,7 @@
 #   * All 100 routes, in 4 chunks with one fresh CARLA server per chunk
 #     (wedge modes scale with server age). Routes 0 and 4 are included again:
 #     after the 2026-09-23/24 route review both were judged fine on video and
-#     the junction-60 gate (patch 10) has been the default since. Drop them
-#     with CHUNKS="1-3,5-24 25-49 50-74 75-99" if they misbehave.
+#     the junction-60 gate (patch 10) has been the default since.
 #   * Each chunk has its own checkpoint results/<RUN_ID>_c<lo>.json. When an
 #     attempt exits before the chunk is complete it is restarted with --resume,
 #     up to MAX_ATTEMPTS, and gives up early after NO_PROGRESS_LIMIT attempts in
@@ -26,8 +24,7 @@
 #     --timeout watchdog catches most dead servers; this is the backstop for
 #     the "busy but answering nothing" wedge that never trips it.
 #
-# Knobs (environment): RUN_ID, CHUNKS (space-separated --routes-subset specs),
-# PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, NO_PROGRESS_LIMIT, STALL_MIN, plus
+# Knobs (environment): RUN_ID, PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, NO_PROGRESS_LIMIT, STALL_MIN, plus
 # every ORION_* key run_orion.sh understands.
 
 set -uo pipefail
@@ -38,7 +35,7 @@ RESULTS="$TRITRACK_ROOT/results"
 ROUTES="$TRITRACK_ROOT/routes/cs3_bench100.xml"
 
 RUN_ID=${RUN_ID:-orion_bench100}
-CHUNKS=${CHUNKS:-"0-24 25-49 50-74 75-99"}
+CHUNKS="0-24 25-49 50-74 75-99"   # fixed route chunks, one fresh CARLA each
 PORT=${PORT:-2500}
 TM_PORT=${TM_PORT:-8000}
 TIMEOUT=${TIMEOUT:-180}

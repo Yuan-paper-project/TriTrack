@@ -5,7 +5,6 @@
 #
 #   baselines/run_alpamayo_bench100.sh                    # run id alpamayo15_front_bench100
 #   RUN_ID=alp_try2 baselines/run_alpamayo_bench100.sh
-#   CHUNKS="1-3,5-25" baselines/run_alpamayo_bench100.sh   # one chunk only
 #
 # Re-running the same command is always safe: finished chunks are skipped and a
 # partial chunk continues with --resume.
@@ -28,8 +27,7 @@
 #     --timeout watchdog catches most dead servers; this is the backstop for
 #     the "busy but answering nothing" wedge that never trips it.
 #
-# Knobs (environment): RUN_ID, CHUNKS (space-separated --routes-subset specs),
-# PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, NO_PROGRESS_LIMIT, STALL_MIN, plus
+# Knobs (environment): RUN_ID, PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, NO_PROGRESS_LIMIT, STALL_MIN, plus
 # every ALPAMAYO_* key run_alpamayo.sh understands.
 
 set -uo pipefail
@@ -40,7 +38,7 @@ RESULTS="$TRITRACK_ROOT/results"
 ROUTES="$TRITRACK_ROOT/routes/cs3_bench100.xml"
 
 RUN_ID=${RUN_ID:-alpamayo15_front_bench100}
-CHUNKS=${CHUNKS:-"1-3,5-25 26-52 54-75 76-99"}
+CHUNKS="1-3,5-25 26-52 54-75 76-99"   # fixed route chunks, one fresh CARLA each
 PORT=${PORT:-2500}
 TM_PORT=${TM_PORT:-8000}
 TIMEOUT=${TIMEOUT:-180}

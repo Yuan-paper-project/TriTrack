@@ -127,25 +127,7 @@ the header of its `baselines/run_<model>.sh`, and `tritrack.env.example`. They
 cover the mmcv fork build for ORION/MindDrive, the MindDrive ckpt symlinks, and
 the a2e controller knobs.
 
-### 6a. Single route / small subset
-
-All launchers forward flags to `run_eval.sh`. With no `--routes`, they run the
-dev-test route.
-
-```bash
-baselines/run_simlingo.sh   --routes routes/cs3_bench100.xml --routes-subset 1 --run-id simlingo_r1   --timeout 180
-baselines/run_orion.sh      --routes routes/cs3_bench100.xml --routes-subset 1 --run-id orion_r1      --timeout 180
-baselines/run_minddrive.sh  --routes routes/cs3_bench100.xml --routes-subset 1 --run-id minddrive_r1  --timeout 180
-baselines/run_recogdrive.sh --routes routes/cs3_bench100.xml --routes-subset 1 --run-id recogdrive_r1 --timeout 180
-baselines/run_alpamayo.sh   --routes routes/cs3_bench100.xml --routes-subset 1 --run-id alpamayo_r1   --timeout 180
-baselines/run_a2e.sh        --routes routes/cs3_bench100.xml --routes-subset 1 --run-id a2e_r1        --timeout 180
-```
-
-Useful flags: `--routes-subset '0-4,7'`, `--repetitions N`, `--resume`,
-`--port P --traffic-manager-port T` (space parallel sessions 10 apart),
-`--record FILE`.
-
-### 6b. Full benchmark (`routes/cs3_bench100.xml`, 100 routes)
+### Full benchmark (`routes/cs3_bench100.xml`, 100 routes)
 
 A full run with a VLA takes days: SimLingo runs at ~0.06x realtime, ~30
 min/route. CARLA 0.9.15 also occasionally wedges. The `*_bench100.sh` harnesses
@@ -160,7 +142,7 @@ nohup baselines/run_recogdrive_bench100.sh > /dev/null 2>&1 &
 nohup baselines/run_alpamayo_bench100.sh   > /dev/null 2>&1 &
 nohup baselines/run_a2e_bench100.sh        > /dev/null 2>&1 &
 
-# knobs (env vars): RUN_ID, CHUNKS="1-3 5-24", PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, STALL_MIN
+# knobs (env vars): RUN_ID, PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, STALL_MIN
 # progress: results/<RUN_ID>.driver.log
 ```
 
@@ -187,22 +169,3 @@ that penalty term. Report both the raw and the corrected numbers.
 
 The report gives Driving Score, Route Completion, Infraction Score, Success
 Rate, infractions by type, and success per scenario and per ability.
-
-## 8. Things to keep fixed for comparable numbers
-
-* **Do not edit `Bench2Drive/`** beyond `patches/bench2drive.patch`. Put any
-  behaviour change in `tritrack/patches.py`.
-* The world-modifying defaults in `tritrack/patches.py` are on for every run:
-  low traffic density, a roundabout occupancy gate, edge barriers, and the
-  emergency-vehicle and pedestrian timing fixes. Every reported result uses
-  them. The log prints `[tritrack] …` for each one. The docstrings in
-  `tritrack/patches.py` describe each default and its `TRITRACK_*` switch.
-* **Rendering quality:** `-quality-level=Low` changes the camera images the
-  model sees. Only compare runs made at the same quality level. Some
-  launchers default to Low to fit in VRAM; this is documented in each
-  script's header.
-* **Known-bad routes:** in `cs3_bench100`, route 0 is an NPC roundabout
-  deadlock and route 4 wedges the simulator. Some harnesses skip them (see
-  each harness header).
-* Never destroy traffic lights or call `get_group_traffic_lights()` from a
-  client. Both crash the 0.9.15 server on this map.

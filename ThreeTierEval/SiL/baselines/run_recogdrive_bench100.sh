@@ -5,7 +5,6 @@
 #
 #   baselines/run_recogdrive_bench100.sh                    # run id recogdrive8b_geo2_bench100
 #   RUN_ID=rcd_try2 baselines/run_recogdrive_bench100.sh
-#   CHUNKS="1-3,5-25" baselines/run_recogdrive_bench100.sh   # one chunk only
 #
 # Re-running the same command is always safe: finished chunks are skipped and a
 # partial chunk continues with --resume.
@@ -28,8 +27,7 @@
 #     --timeout watchdog catches most dead servers; this is the backstop for
 #     the "busy but answering nothing" wedge that never trips it.
 #
-# Knobs (environment): RUN_ID, CHUNKS (space-separated --routes-subset specs),
-# PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, NO_PROGRESS_LIMIT, STALL_MIN, plus
+# Knobs (environment): RUN_ID, PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, NO_PROGRESS_LIMIT, STALL_MIN, plus
 # every RECOGDRIVE_* key run_recogdrive.sh understands.
 
 set -uo pipefail
@@ -43,7 +41,7 @@ ROUTES="$TRITRACK_ROOT/routes/cs3_bench100.xml"
 # RoadOption command mapping and was stopped, as was recogdrive8b_geo_bench100
 # (geometry rule v1, flickered on S-bends); this id is the heading-10deg run.
 RUN_ID=${RUN_ID:-recogdrive8b_geo2_bench100}
-CHUNKS=${CHUNKS:-"1-3,5-25 26-52 54-75 76-99"}
+CHUNKS="1-3,5-25 26-52 54-75 76-99"   # fixed route chunks, one fresh CARLA each
 PORT=${PORT:-2500}
 TM_PORT=${TM_PORT:-8000}
 TIMEOUT=${TIMEOUT:-180}

@@ -4,7 +4,6 @@
 # run_recogdrive_bench100.sh, for the SimLingo baseline.
 #
 #   nohup baselines/run_simlingo_bench100.sh > /dev/null 2>&1 &   # run id simlingo_bench100_cs3v2
-#   CHUNKS="5-24" baselines/run_simlingo_bench100.sh                # one chunk only
 #
 # Re-running the same command is always safe: finished chunks are skipped and a
 # partial chunk continues with --resume.
@@ -28,8 +27,7 @@
 #     unambiguous.
 #   * CARLA at default (Epic) quality, as every earlier SimLingo run was.
 #
-# Knobs (environment): RUN_ID, CHUNKS (space-separated --routes-subset specs),
-# PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, NO_PROGRESS_LIMIT, STALL_MIN,
+# Knobs (environment): RUN_ID, PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, NO_PROGRESS_LIMIT, STALL_MIN,
 # GPU_NEED_MIB, plus every SIMLINGO_* key run_simlingo.sh
 # understands.
 
@@ -41,7 +39,7 @@ RESULTS="$TRITRACK_ROOT/results"
 ROUTES="$TRITRACK_ROOT/routes/cs3_bench100.xml"
 
 RUN_ID=${RUN_ID:-simlingo_bench100_cs3v2}
-CHUNKS=${CHUNKS:-"0 1-3 4 5-24 25-52 53 54-76 77-99"}
+CHUNKS="0 1-3 4 5-24 25-52 53 54-76 77-99"   # fixed route chunks, one fresh CARLA each
 PORT=${PORT:-2500}
 TM_PORT=${TM_PORT:-8000}
 TIMEOUT=${TIMEOUT:-180}

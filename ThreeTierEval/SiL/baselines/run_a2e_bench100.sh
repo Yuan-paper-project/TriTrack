@@ -5,7 +5,6 @@
 # server is started once and shared by every chunk.
 #
 #   nohup baselines/run_a2e_bench100.sh > /dev/null 2>&1 &   # run id a2e_run7_bench100
-#   CHUNKS="5-24" baselines/run_a2e_bench100.sh                # one chunk only
 #
 # Re-running the same command is always safe: finished chunks are skipped and a
 # partial chunk continues with --resume.
@@ -38,8 +37,7 @@
 #     model's speed is over half an hour of wall clock — see RUNNING_EVALS.md.
 #     The route is still scored and registered, just incomplete.
 #
-# Knobs (environment): RUN_ID, CHUNKS (space-separated --routes-subset specs),
-# PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, NO_PROGRESS_LIMIT, STALL_MIN,
+# Knobs (environment): RUN_ID, PORT, TM_PORT, TIMEOUT, MAX_ATTEMPTS, NO_PROGRESS_LIMIT, STALL_MIN,
 # GPU_NEED_MIB, SERVER_NEED_MIB, ROUTE_BUDGET, plus every A2E_* key
 # run_a2e.sh understands.
 
@@ -51,7 +49,7 @@ RESULTS="$TRITRACK_ROOT/results"
 ROUTES="$TRITRACK_ROOT/routes/cs3_bench100.xml"
 
 RUN_ID=${RUN_ID:-a2e_run7_bench100}
-CHUNKS=${CHUNKS:-"0 1-3 4 5-24 25-52 53 54-76 77-99"}
+CHUNKS="0 1-3 4 5-24 25-52 53 54-76 77-99"   # fixed route chunks, one fresh CARLA each
 PORT=${PORT:-2500}
 TM_PORT=${TM_PORT:-8000}
 TIMEOUT=${TIMEOUT:-180}
